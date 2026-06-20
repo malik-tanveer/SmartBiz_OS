@@ -10,7 +10,6 @@ import {
   Package, 
   Users, 
   BarChart3, 
-  ShieldCheck, 
   Printer, 
   Download, 
   Share2, 
@@ -19,10 +18,7 @@ import {
   CheckCircle, 
   Layers, 
   ChevronRight, 
-  Clock, 
-  DollarSign, 
-  FileText,
-  BadgePercent,
+  Clock,
   Play
 } from 'lucide-react';
 
@@ -68,7 +64,7 @@ export const BrandLandingPage: React.FC = () => {
                   className="px-7 py-3.5 bg-brand-900 hover:bg-brand-800 text-white font-bold rounded-xl shadow-premium hover:scale-[1.02] transition-all flex items-center justify-center gap-2 text-sm sm:text-base"
                 >
                   <Building2 className="w-5 h-5 text-brand-200" />
-                  <span>Register Your Business Free</span>
+                  <span>Register Your Business</span>
                   <ArrowRight className="w-4 h-4 ml-1" />
                 </button>
 

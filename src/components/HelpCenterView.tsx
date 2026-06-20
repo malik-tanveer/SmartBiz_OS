@@ -8,18 +8,11 @@ import {
   Search, 
   BookOpen, 
   Printer, 
-  CloudCheck, 
   Package, 
   Receipt as ReceiptIcon, 
   Users, 
-  ShieldCheck, 
   ChevronDown, 
   ChevronUp, 
-  ArrowRight, 
-  Sparkles,
-  PhoneCall,
-  Mail,
-  ExternalLink,
   MessageCircle,
   FileQuestion,
   Lightbulb
@@ -30,13 +23,12 @@ export const HelpCenterView: React.FC = () => {
   const navigate = useNavigate();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState<'all' | 'receipts' | 'inventory' | 'cloud' | 'customers'>('all');
+  const [activeCategory, setActiveCategory] = useState<'all' | 'receipts' | 'inventory' | 'customers'>('all');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   const categories = [
     { id: 'all', label: 'All Topics', icon: <BookOpen className="w-4 h-4" /> },
     { id: 'receipts', label: 'Smart Receipts & Printing', icon: <ReceiptIcon className="w-4 h-4" /> },
-    { id: 'cloud', label: 'Firebase & Cloud Sync', icon: <CloudCheck className="w-4 h-4" /> },
     { id: 'inventory', label: 'Catalog & Stock Alerts', icon: <Package className="w-4 h-4" /> },
     { id: 'customers', label: 'Customer Directory & CRM', icon: <Users className="w-4 h-4" /> }
   ];
@@ -45,7 +37,12 @@ export const HelpCenterView: React.FC = () => {
     {
       category: 'receipts',
       q: 'How do I print 80mm thermal receipts for retail POS printers?',
-      a: 'Go to Receipt Designer (/app/customizer) and select the "POS Thermal 80mm" template. When generating or viewing a receipt, click "Print Receipt" (or Ctrl+P). Set printer margins to "None" or "Default", and SmartBiz OS will format high-density barcode, items, and company branding seamlessly.'
+      a: 'Open New Receipt (/app/receipts/new) and choose the "Thermal 80mm" template under "Select Receipt Template & Style". After saving or opening a receipt, choose Print Receipt (or press Ctrl+P). Set the printer paper width to 80mm and adjust the margins in your browser print dialog.'
+    },
+    {
+      category: 'receipts',
+      q: 'What should I check if a thermal receipt is cut off when printing?',
+      a: 'Confirm that the selected receipt template matches your printer paper width, then check the print preview and printer settings. Setting the paper size and margins to match your 80mm roll can help prevent content from being cut off.'
     },
     {
       category: 'receipts',
@@ -53,19 +50,14 @@ export const HelpCenterView: React.FC = () => {
       a: 'Yes! Every receipt can be exported to crisp vector PDF using the "Download PDF" button, or shared directly to customer WhatsApp with a pre-filled invoice message and itemized breakdown using the "Share" button.'
     },
     {
-      category: 'cloud',
-      q: 'How does Firebase Cloud Firestore sync my business data?',
-      a: 'SmartBiz OS connects directly to Google Cloud Firestore (project: smartbiz-os-92c8b). Your business profile, products, customers, and receipts are saved under your unique user UID. When you log in on another device or phone, your entire dashboard loads automatically.'
-    },
-    {
-      category: 'cloud',
-      q: 'Can I log in using Google or Phone Number SMS OTP?',
-      a: 'Yes! On the Sign In page, you can choose "Continue with Google" for instant one-click login, or "Phone Number" to receive a 6-digit SMS verification code on your mobile.'
-    },
-    {
       category: 'inventory',
       q: 'Does creating a receipt automatically deduct product stock?',
       a: 'Yes. When you choose an item from your catalog while building a receipt, SmartBiz OS automatically deducts the quantity from that product\'s stock. When stock dips below your low-stock threshold, you receive a dashboard alert.'
+    },
+    {
+      category: 'inventory',
+      q: 'How do I know when a product is running low?',
+      a: 'Set a low-stock threshold for products in your catalog. When the available quantity falls below that threshold, a low-stock alert appears on your dashboard.'
     },
     {
       category: 'customers',
@@ -73,18 +65,22 @@ export const HelpCenterView: React.FC = () => {
       a: 'When creating a receipt, set the Payment Status to "Pending" or "Partially Paid" and enter the amount paid. SmartBiz OS will track the remaining balance due under that customer\'s profile in your Customer Directory.'
     },
     {
-      category: 'cloud',
-      q: 'Where do I change my Firebase configuration in the future?',
-      a: 'You can update your credentials in src/firebase.js directly or via the Cloud Sync modal inside the dashboard. All keys and project settings can be changed at any time.'
-    }
+      category: 'customers',
+      q: 'Where can I find a customer\'s outstanding balance?',
+      a: 'Open the Customer Directory and select the customer to review their profile and tracked outstanding balance.'
+    },
   ];
 
-  const filteredFaqs = faqs.filter(faq => {
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredFaqs = faqs.filter((faq) => {
     const matchesCategory = activeCategory === 'all' || faq.category === activeCategory;
-    const matchesSearch = faq.q.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          faq.a.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = normalizedQuery.length === 0
+      || faq.q.toLowerCase().includes(normalizedQuery)
+      || faq.a.toLowerCase().includes(normalizedQuery);
+
     return matchesCategory && matchesSearch;
   });
+
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans">
@@ -104,7 +100,7 @@ export const HelpCenterView: React.FC = () => {
           </h1>
 
           <p className="text-slate-600 text-sm sm:text-base max-w-2xl mx-auto">
-            Search our knowledge base for answers on smart receipts, thermal POS printers, customer balances, and Firebase Firestore cloud sync.
+            Search our knowledge base for answers on smart receipts, thermal POS printers, customer balances.
           </p>
 
           {/* Search Box */}
@@ -154,16 +150,6 @@ export const HelpCenterView: React.FC = () => {
           </div>
 
           <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-soft space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-900 flex items-center justify-center font-bold">
-              <CloudCheck className="w-5 h-5 text-emerald-600" />
-            </div>
-            <h3 className="text-base font-bold text-slate-900">Firebase Cloud Storage</h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Learn how your business, products, customers, and invoices are synced automatically to Google Cloud Firestore with private isolation.
-            </p>
-          </div>
-
-          <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-soft space-y-3">
             <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-900 flex items-center justify-center font-bold">
               <MessageCircle className="w-5 h-5 text-teal-600" />
             </div>
@@ -181,9 +167,6 @@ export const HelpCenterView: React.FC = () => {
               <FileQuestion className="w-5 h-5 text-brand-500" />
               <h2 className="text-xl font-extrabold text-slate-900">Frequently Asked Questions</h2>
             </div>
-            <span className="text-xs text-slate-400 font-medium">
-              Showing {filteredFaqs.length} guide{filteredFaqs.length !== 1 ? 's' : ''}
-            </span>
           </div>
 
           <div className="space-y-3">
@@ -240,7 +223,6 @@ export const HelpCenterView: React.FC = () => {
         </div>
       </main>
 
-      {/* Unified Public Footer */}
       <PublicFooter />
     </div>
   );

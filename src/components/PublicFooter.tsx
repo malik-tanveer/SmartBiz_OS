@@ -4,12 +4,7 @@ import { useBusiness } from '../context/BusinessContext';
 import { 
   Building2, 
   ShieldCheck, 
-  Code2, 
-  Mail, 
-  Phone, 
-  ExternalLink,
-  Sparkles,
-  CloudCheck
+  Code2
 } from 'lucide-react';
 
 export const PublicFooter: React.FC = () => {
@@ -42,10 +37,6 @@ export const PublicFooter: React.FC = () => {
               <div className="flex items-center gap-2 text-slate-300">
                 <Code2 className="w-4 h-4 text-brand-400 shrink-0" />
                 <span>Created & Architected by <strong>Tanveer</strong></span>
-              </div>
-              <div className="flex items-center gap-2 text-emerald-400">
-                <CloudCheck className="w-4 h-4 shrink-0" />
-                <span>Powered by Google Cloud Firestore (Live Multi-Device Sync)</span>
               </div>
             </div>
           </div>

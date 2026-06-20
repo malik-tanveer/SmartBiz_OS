@@ -46,7 +46,7 @@ export const PublicNavbar: React.FC = () => {
             className="h-11 w-11 rounded-xl object-contain shadow-soft border border-slate-100 group-hover:scale-105 transition-transform"
           />
           <div>
-            <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
               <span className="text-xl font-extrabold tracking-tight text-brand-900">SmartBiz OS</span>
               <Sparkles className="w-4 h-4 text-brand-500" />
             </div>
@@ -84,7 +84,7 @@ export const PublicNavbar: React.FC = () => {
                 to="/app"
                 className="px-4 py-2.5 bg-brand-900 hover:bg-brand-800 text-white rounded-xl text-xs sm:text-sm font-bold shadow-soft hover:shadow-premium transition-all flex items-center gap-2"
               >
-                <LayoutDashboard className="w-4 h-4 text-brand-200" />
+              <LayoutDashboard className="w-4 h-4 text-brand-200" />
                 <span>Go to Dashboard</span>
               </Link>
               <button

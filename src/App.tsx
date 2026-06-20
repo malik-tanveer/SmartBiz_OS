@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useParams, useNavigate } from 'react-router-dom';
 import { BusinessProvider, useBusiness } from './context/BusinessContext';
-import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { BrandLandingPage } from './components/BrandLandingPage';
-import { LoginView } from './components/LoginView';
+import { Login } from './components/Login';
+import { Signup } from './components/Signup';
 import { AboutUsView } from './components/AboutUsView';
 import { HelpCenterView } from './components/HelpCenterView';
 import { ContactView } from './components/ContactView';
 import { PrivacyPolicyView } from './components/PrivacyPolicyView';
 import { TermsView } from './components/TermsView';
+import { NotFoundView } from './components/NotFoundView';
 import { Dashboard } from './components/Dashboard';
 import { ReceiptBuilder } from './components/ReceiptBuilder';
 import { ReceiptHistory } from './components/ReceiptHistory';
@@ -182,7 +183,24 @@ const LoginRoute: React.FC = () => {
 
   return (
     <>
-      <LoginView />
+      <Login />
+      <BusinessRegistrationModal />
+      <ToastContainer />
+    </>
+  );
+};
+
+// Signup Route wrapper
+const SignupRoute: React.FC = () => {
+  const { currentUser, authLoading } = useBusiness();
+
+  if (!authLoading && currentUser) {
+    return <Navigate to="/app" replace />;
+  }
+
+  return (
+    <>
+      <Signup />
       <BusinessRegistrationModal />
       <ToastContainer />
     </>
@@ -250,9 +268,10 @@ export function App() {
       <BrowserRouter>
         <Routes>
           {/* Public Routes */}
-          <Route path="/" element={<LandingRoute />} />
           <Route path="/register" element={<LandingRoute />} />
+          <Route path="/" element={<LandingRoute />} />
           <Route path="/login" element={<LoginRoute />} />
+          <Route path="/signup" element={<SignupRoute />} />
           <Route path="/about" element={<AboutRoute />} />
           <Route path="/help" element={<HelpRoute />} />
           <Route path="/contact" element={<ContactRoute />} />
@@ -273,8 +292,8 @@ export function App() {
             </Route>
           </Route>
 
-          {/* Fallback to home */}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          {/* Unknown paths get a branded not-found page */}
+          <Route path="*" element={<NotFoundView />} />
         </Routes>
       </BrowserRouter>
     </BusinessProvider>

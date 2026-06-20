@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useBusiness } from '../context/BusinessContext';
-import { useTheme } from '../context/ThemeContext';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Building2,
@@ -12,16 +11,8 @@ import {
   Sparkles,
   ExternalLink,
   Menu,
-  X,
-  Bell,
-  Cloud,
-  CloudCheck,
-  CloudOff,
   LogOut,
-  User,
-  Info,
-  Moon,
-  Sun
+  Info
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -48,7 +39,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     currentUser,
     logoutUser
   } = useBusiness();
-  const { theme, toggleTheme, isDark } = useTheme();
 
   const navigate = useNavigate();
   const [isBusinessMenuOpen, setIsBusinessMenuOpen] = useState(false);
@@ -188,15 +178,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Right Side: Theme Toggle, Quick Actions, User Menu */}
         <div className="flex items-center gap-2 sm:gap-3">
-          {/* Dark / Light Mode Toggle */}
-          <button
-            onClick={toggleTheme}
-            className={`p-2 rounded-xl border transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-yellow-400 hover:bg-slate-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}
-            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          >
-            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-
 
           {/* Quick Add Product */}
           <Link
@@ -259,8 +240,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </div>
                     {isFirebaseConnected && (
                       <div className="mt-2 flex items-center gap-1.5 text-[10px] text-emerald-700 font-semibold">
-                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        Firebase Auth Connected
                       </div>
                     )}
                   </div>

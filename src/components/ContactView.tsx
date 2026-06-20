@@ -1,26 +1,27 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import emailjs from '@emailjs/browser';
 import { useBusiness } from '../context/BusinessContext';
 import { PublicNavbar } from './PublicNavbar';
 import { PublicFooter } from './PublicFooter';
 import { 
   Mail, 
   Phone, 
-  MapPin, 
   Send, 
   MessageSquare, 
   CheckCircle2, 
   Clock, 
   ArrowRight, 
-  Sparkles,
-  ExternalLink,
-  Code2,
-  Building2,
-  UserCheck
+  Code2
 } from 'lucide-react';
 
+// EmailJS Configuration (Replace with your actual IDs or set in .env)
+const EMAILJS_SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID || 'YOUR_SERVICE_ID';
+const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID || 'YOUR_TEMPLATE_ID';
+const EMAILJS_PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY || 'YOUR_PUBLIC_KEY';
+
 export const ContactView: React.FC = () => {
-  const { setIsRegisterModalOpen, addToast } = useBusiness();
+  const { addToast } = useBusiness();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -30,9 +31,9 @@ export const ContactView: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName || !email || !message) {
+    if (!fullName.trim() || !email.trim() || !message.trim()) {
       addToast({
         type: 'error',
         title: 'Missing Details',
@@ -42,15 +43,43 @@ export const ContactView: React.FC = () => {
     }
 
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+
+    // Template parameters matching your EmailJS template variables
+    const templateParams = {
+      from_name: fullName,
+      from_email: email,
+      phone: phone || 'Not provided',
+      subject: subject,
+      message: message,
+      to_email: 'mtanveerdev.33@gmail.com',
+    };
+
+    try {
+      await emailjs.send(
+        EMAILJS_SERVICE_ID,
+        EMAILJS_TEMPLATE_ID,
+        templateParams,
+        {
+          publicKey: EMAILJS_PUBLIC_KEY,
+        }
+      );
+
       setIsSubmitted(true);
       addToast({
         type: 'success',
         title: 'Message Sent!',
         message: 'Thank you for reaching out. We will get back to you shortly.'
       });
-    }, 600);
+    } catch (error) {
+      console.error('EmailJS Error:', error);
+      addToast({
+        type: 'error',
+        title: 'Failed to Send',
+        message: 'Something went wrong sending your message. Please try again or email us directly.'
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -97,7 +126,7 @@ export const ContactView: React.FC = () => {
                       setIsSubmitted(false);
                       setMessage('');
                     }}
-                    className="px-6 py-2.5 bg-brand-900 text-white font-bold rounded-xl text-xs hover:bg-brand-800 transition-colors"
+                    className="px-6 py-2.5 bg-brand-900 text-white font-bold rounded-xl text-xs hover:bg-brand-800 transition-colors cursor-pointer"
                   >
                     Send Another Message
                   </button>
@@ -240,7 +269,7 @@ export const ContactView: React.FC = () => {
                   </div>
                   <div>
                     <span className="block text-xs font-bold text-slate-900">Official Support Email</span>
-                    <span className="text-[11px] text-slate-500 font-mono">support@smartbiz-os.com</span>
+                    <span className="text-[11px] text-slate-500 font-mono">mtanveerdev.33@gmail.com</span>
                   </div>
                 </div>
 
@@ -250,7 +279,7 @@ export const ContactView: React.FC = () => {
                   </div>
                   <div>
                     <span className="block text-xs font-bold text-slate-900">WhatsApp Business Support</span>
-                    <span className="text-[11px] text-slate-500 font-mono">+92 300 1234567</span>
+                    <span className="text-[11px] text-slate-500 font-mono">+92 325 7048768</span>
                   </div>
                 </div>
               </div>

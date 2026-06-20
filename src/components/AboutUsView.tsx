@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useBusiness } from '../context/BusinessContext';
 import { PublicNavbar } from './PublicNavbar';
 import { PublicFooter } from './PublicFooter';
@@ -19,13 +19,7 @@ import {
 } from 'lucide-react';
 
 export const AboutUsView: React.FC = () => {
-  const { setIsRegisterModalOpen, loginUser } = useBusiness();
-  const navigate = useNavigate();
-
-  const handleDemoLogin = () => {
-    loginUser('tanveer.dev@smartbiz.com', 'password123');
-    navigate('/app');
-  };
+  const { setIsRegisterModalOpen } = useBusiness();
 
   const techStack = [
     { name: 'React 19 & TypeScript', desc: 'Type-safe enterprise front-end with zero-latency reactive state.' },
@@ -122,13 +116,6 @@ export const AboutUsView: React.FC = () => {
               <ArrowRight className="w-4 h-4" />
             </button>
 
-            <button
-              onClick={handleDemoLogin}
-              className="px-6 py-3.5 bg-white hover:bg-slate-50 text-slate-800 font-bold rounded-xl border border-slate-300 shadow-soft transition-all flex items-center gap-2 text-sm"
-            >
-              <UserCheck className="w-4 h-4 text-brand-500" />
-              <span>Explore Tanveer Workspace</span>
-            </button>
           </div>
         </div>
       </section>
@@ -181,7 +168,7 @@ export const AboutUsView: React.FC = () => {
               <div className="lg:col-span-8 space-y-4">
                 <div className="border-l-4 border-brand-400 pl-4 py-1">
                   <h3 className="text-xl sm:text-2xl font-bold text-white">
-                    "Is Ko Tanveer Ne Banaya Hai" — The Vision & Motivation
+                    Tanveer’s Vision & Motivation
                   </h3>
                   <p className="text-brand-200 text-xs sm:text-sm mt-1">
                     Bridging traditional business management with institutional cloud intelligence.
@@ -220,7 +207,7 @@ export const AboutUsView: React.FC = () => {
         </div>
       </section>
 
-      {/* WHAT IS SMARTBIZ OS? (HUM KYA HAIN) */}
+      {/* WHAT IS SMARTBIZ OS? */}
       <section className="py-16 bg-slate-50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-12">
@@ -228,7 +215,7 @@ export const AboutUsView: React.FC = () => {
               Comprehensive Platform Capabilities
             </span>
             <h2 className="text-3xl font-extrabold text-slate-900 mt-2">
-              What Is SmartBiz OS? (Hum Kya Hain?)
+              What Is SmartBiz OS?
             </h2>
             <p className="text-slate-600 text-sm mt-3">
               SmartBiz OS is a unified digital business operating suite. It replaces multiple disjointed software tools with one cohesive, lightning-fast dashboard.
@@ -242,7 +229,7 @@ export const AboutUsView: React.FC = () => {
               </div>
               <h3 className="text-lg font-bold text-slate-900">1. Independent Multi-Tenant Dashboards</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Har business owner ka apna alag dashboard hota hai. Your products, stock counts, customers, and invoices remain 100% confidential and secure to your login.
+                Every business owner gets a separate dashboard. Your products, stock counts, customers, and invoices remain private and accessible only through your account.
               </p>
             </div>
 
@@ -307,7 +294,7 @@ export const AboutUsView: React.FC = () => {
               Real-World Impact
             </span>
             <h2 className="text-3xl font-extrabold text-slate-900 mt-2">
-              Problems We Solve (Hum Kaun Se Masail Hal Karte Hain)
+              Problems We Solve
             </h2>
             <p className="text-slate-600 text-sm mt-3">
               Traditional paper bills create headaches, errors, and revenue leakage. Here is how SmartBiz OS transforms daily shopkeeping:
@@ -350,7 +337,7 @@ export const AboutUsView: React.FC = () => {
               Operational Mastery
             </span>
             <h2 className="text-3xl font-extrabold text-slate-900 mt-2">
-              Daily Operations (Subah Se Shaam Tak Business Ka Sath)
+              Daily Operations, from Opening to Closing
             </h2>
             <p className="text-slate-600 text-sm mt-3">
               From the moment you open your doors to your nightly reconciliation, SmartBiz OS keeps your enterprise organized.
