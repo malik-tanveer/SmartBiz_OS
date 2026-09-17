@@ -46,6 +46,9 @@ export const BusinessRegistrationModal: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<BusinessCategory>('Medical Store / Pharmacy');
   const [customCategoryText, setCustomCategoryText] = useState('');
 
+  // Loading state
+  const [isRegistering, setIsRegistering] = useState(false);
+
   // Validation errors
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
@@ -117,59 +120,67 @@ export const BusinessRegistrationModal: React.FC = () => {
     }
   };
 
-  const handleFinalSubmit = (e: React.FormEvent) => {
+  const handleFinalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     const currencyConfig = CURRENCY_OPTIONS.find(c => c.code === selectedCurrency) || CURRENCY_OPTIONS[0];
     const categoryMetadata = BUSINESS_CATEGORIES.find(c => c.id === selectedCategory);
 
-    // Register independent user account & business workspace
-    registerUserAndBusiness(
-      {
-        fullName: ownerName,
-        phone: ownerPhone,
-        email: ownerEmail,
-        password: ownerPassword
-      },
-      {
-        name: businessName,
-        tagline: selectedCategory === 'Other' && customCategoryText ? customCategoryText : selectedCategory,
-        category: selectedCategory,
-        customCategory: selectedCategory === 'Other' ? customCategoryText : undefined,
-        phone: businessPhone,
-        email: businessEmail || undefined,
-        address: businessAddress || undefined,
-        logoUrl: businessLogoUrl,
-        currency: currencyConfig.code,
-        currencySymbol: currencyConfig.symbol,
-        defaultTaxRate: categoryMetadata?.suggestedTax || 0,
-        owner: {
+    setIsRegistering(true);
+
+    try {
+      // Register independent user account & business workspace directly into Firebase Auth & Firestore
+      await registerUserAndBusiness(
+        {
           fullName: ownerName,
           phone: ownerPhone,
           email: ownerEmail,
-          role: 'Business Owner'
+          password: ownerPassword
         },
-        brandingSettings: {
-          ...DEFAULT_BRANDING_SETTINGS,
-          receiptPrefix: businessName.substring(0, 3).toUpperCase() + '-',
-          defaultFooterNote: `Thank you for choosing ${businessName}! We appreciate your trust.`,
+        {
+          name: businessName,
+          tagline: selectedCategory === 'Other' && customCategoryText ? customCategoryText : selectedCategory,
+          category: selectedCategory,
+          customCategory: selectedCategory === 'Other' ? customCategoryText : undefined,
+          phone: businessPhone,
+          email: businessEmail || undefined,
+          address: businessAddress || undefined,
+          logoUrl: businessLogoUrl,
+          currency: currencyConfig.code,
+          currencySymbol: currencyConfig.symbol,
+          defaultTaxRate: categoryMetadata?.suggestedTax || 0,
+          owner: {
+            fullName: ownerName,
+            phone: ownerPhone,
+            email: ownerEmail,
+            role: 'Business Owner'
+          },
+          brandingSettings: {
+            ...DEFAULT_BRANDING_SETTINGS,
+            receiptPrefix: businessName.substring(0, 3).toUpperCase() + '-',
+            defaultFooterNote: `Thank you for choosing ${businessName}! We appreciate your trust.`,
+          }
         }
+      );
+
+      // Fire confetti celebration!
+      try {
+        confetti({
+          particleCount: 100,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+      } catch (e) {
+        // safe fallback
       }
-    );
 
-    // Fire confetti celebration!
-    try {
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
-    } catch (e) {
-      // safe fallback
+      setIsRegisterModalOpen(false);
+      navigate('/app');
+    } catch (err: any) {
+      console.error('Registration submit error:', err);
+    } finally {
+      setIsRegistering(false);
     }
-
-    setIsRegisterModalOpen(false);
-    navigate('/app');
   };
 
   return (
@@ -544,10 +555,11 @@ export const BusinessRegistrationModal: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-7 py-3 bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-premium flex items-center gap-2 transition-all hover:scale-[1.02]"
+                  disabled={isRegistering}
+                  className="px-7 py-3 bg-brand-500 hover:bg-brand-600 disabled:bg-slate-300 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-premium flex items-center gap-2 transition-all hover:scale-[1.02] cursor-pointer"
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>Launch My Business Workspace</span>
+                  <span>{isRegistering ? 'Provisioning Cloud Workspace...' : 'Launch My Business Workspace'}</span>
                 </button>
               </div>
             </form>

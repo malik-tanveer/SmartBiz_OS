@@ -6,6 +6,10 @@ import { Sidebar } from './components/Sidebar';
 import { BrandLandingPage } from './components/BrandLandingPage';
 import { LoginView } from './components/LoginView';
 import { AboutUsView } from './components/AboutUsView';
+import { HelpCenterView } from './components/HelpCenterView';
+import { ContactView } from './components/ContactView';
+import { PrivacyPolicyView } from './components/PrivacyPolicyView';
+import { TermsView } from './components/TermsView';
 import { Dashboard } from './components/Dashboard';
 import { ReceiptBuilder } from './components/ReceiptBuilder';
 import { ReceiptHistory } from './components/ReceiptHistory';
@@ -29,7 +33,7 @@ const RequireAuth: React.FC = () => {
         <div className="text-center space-y-4">
           <div className="w-12 h-12 border-4 border-brand-200 border-t-brand-900 rounded-full animate-spin mx-auto" />
           <p className="text-sm font-semibold text-slate-600">Loading your workspace...</p>
-          <p className="text-xs text-slate-400">Connecting to Firebase Authentication</p>
+          <p className="text-xs text-slate-400">Connecting to Google Firebase & Cloud Firestore</p>
         </div>
       </div>
     );
@@ -45,8 +49,6 @@ const RequireAuth: React.FC = () => {
 // App Layout with persistent Navbar, Sidebar, Modals, and Nested Route Outlet
 const AppLayout: React.FC = () => {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [suggestionsDrawerOpen, setSuggestionsDrawerOpen] = useState(false);
-  const [firebaseModalOpen, setFirebaseModalOpen] = useState(false);
   const [activeReceiptId, setActiveReceiptId] = useState<string | null>(null);
   const [shareReceiptId, setShareReceiptId] = useState<string | null>(null);
 
@@ -57,8 +59,8 @@ const AppLayout: React.FC = () => {
       {/* Top Fixed Navbar */}
       <Navbar
         onToggleMobileSidebar={() => setMobileSidebarOpen(!mobileSidebarOpen)}
-        onOpenSuggestions={() => setSuggestionsDrawerOpen(true)}
-        onOpenFirebaseSync={() => setFirebaseModalOpen(true)}
+        onOpenSuggestions={() => {}}
+        onOpenFirebaseSync={() => navigate('/app/settings')}
       />
 
       {/* Main Body */}
@@ -66,15 +68,15 @@ const AppLayout: React.FC = () => {
         <Sidebar
           mobileOpen={mobileSidebarOpen}
           onCloseMobile={() => setMobileSidebarOpen(false)}
-          onOpenSuggestions={() => setSuggestionsDrawerOpen(true)}
-          onOpenFirebaseSync={() => setFirebaseModalOpen(true)}
+          onOpenSuggestions={() => {}}
+          onOpenFirebaseSync={() => navigate('/app/settings')}
         />
 
         <main className="flex-1 min-w-0 pb-16">
           <Outlet context={{ 
             openReceipt: (id: string) => setActiveReceiptId(id),
             openShare: (id: string) => setShareReceiptId(id),
-            openFirebase: () => setFirebaseModalOpen(true)
+            openFirebase: () => navigate('/app/settings')
           }} />
         </main>
       </div>
@@ -95,7 +97,6 @@ const AppLayout: React.FC = () => {
         receiptId={shareReceiptId}
         onClose={() => setShareReceiptId(null)}
       />
-
 
       {/* Global Toast Alerts */}
       <ToastContainer />
@@ -174,7 +175,6 @@ const LandingRoute: React.FC = () => {
 const LoginRoute: React.FC = () => {
   const { currentUser, authLoading } = useBusiness();
 
-  // If user is already logged in, redirect to /app
   if (!authLoading && currentUser) {
     return <Navigate to="/app" replace />;
   }
@@ -199,6 +199,50 @@ const AboutRoute: React.FC = () => {
   );
 };
 
+// Help Route wrapper
+const HelpRoute: React.FC = () => {
+  return (
+    <>
+      <HelpCenterView />
+      <BusinessRegistrationModal />
+      <ToastContainer />
+    </>
+  );
+};
+
+// Contact Route wrapper
+const ContactRoute: React.FC = () => {
+  return (
+    <>
+      <ContactView />
+      <BusinessRegistrationModal />
+      <ToastContainer />
+    </>
+  );
+};
+
+// Privacy Route wrapper
+const PrivacyRoute: React.FC = () => {
+  return (
+    <>
+      <PrivacyPolicyView />
+      <BusinessRegistrationModal />
+      <ToastContainer />
+    </>
+  );
+};
+
+// Terms Route wrapper
+const TermsRoute: React.FC = () => {
+  return (
+    <>
+      <TermsView />
+      <BusinessRegistrationModal />
+      <ToastContainer />
+    </>
+  );
+};
+
 export function App() {
   return (
     <BusinessProvider>
@@ -209,6 +253,10 @@ export function App() {
           <Route path="/register" element={<LandingRoute />} />
           <Route path="/login" element={<LoginRoute />} />
           <Route path="/about" element={<AboutRoute />} />
+          <Route path="/help" element={<HelpRoute />} />
+          <Route path="/contact" element={<ContactRoute />} />
+          <Route path="/privacy" element={<PrivacyRoute />} />
+          <Route path="/terms" element={<TermsRoute />} />
 
           {/* Protected Application Workspace Routes */}
           <Route element={<RequireAuth />}>

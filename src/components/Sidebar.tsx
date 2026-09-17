@@ -202,12 +202,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
 
         {/* Cloud database badge */}
-        <div className="flex justify-between items-center text-[10px] text-slate-400 px-1">
+        <div className="flex justify-between items-center text-[10px] text-slate-400 px-1 pt-1 border-t border-slate-100">
           <Link 
-            to="/"
+            to="/help"
+            className="text-slate-500 hover:text-brand-900 font-semibold"
+          >
+            Help Center
+          </Link>
+          <span>&bull;</span>
+          <Link 
+            to="/contact"
+            className="text-slate-500 hover:text-brand-900 font-semibold"
+          >
+            Support
+          </Link>
+          <span>&bull;</span>
+          <Link 
+            to="/about"
             className="text-brand-600 hover:text-brand-800 font-semibold"
           >
-            Brand Info
+            About Us
           </Link>
         </div>
       </div>

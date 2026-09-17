@@ -9,8 +9,7 @@ import {
   getDocs, 
   deleteDoc, 
   query, 
-  where,
-  enableIndexedDbPersistence
+  where 
 } from 'firebase/firestore';
 import {
   getAuth,
@@ -20,12 +19,17 @@ import {
   signOut as firebaseSignOut,
   onAuthStateChanged,
   updateProfile,
+  GoogleAuthProvider,
+  signInWithPopup,
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
+  ConfirmationResult,
   User
 } from 'firebase/auth';
 import { BusinessProfile, Customer, Product, Receipt } from '../types';
 
-// Re-export the User type so other files can import it from here
-export type { User } from 'firebase/auth';
+// Re-export User type
+export type { User, ConfirmationResult } from 'firebase/auth';
 
 export interface FirebaseConfig {
   apiKey: string;
@@ -34,12 +38,24 @@ export interface FirebaseConfig {
   storageBucket?: string;
   messagingSenderId?: string;
   appId: string;
+  measurementId?: string;
 }
+
+// User-provided official Firebase Project credentials
+export const DEFAULT_FIREBASE_CONFIG: FirebaseConfig = {
+  apiKey: "AIzaSyDJvL6A0AJT110p_Kp55z6Za6Kf2U41fs0",
+  authDomain: "smartbiz-os-92c8b.firebaseapp.com",
+  projectId: "smartbiz-os-92c8b",
+  storageBucket: "smartbiz-os-92c8b.firebasestorage.app",
+  messagingSenderId: "1074502754400",
+  appId: "1:1074502754400:web:9dc22e13a162379517a305",
+  measurementId: "G-163Q66YT2H"
+};
 
 const FIREBASE_CONFIG_STORAGE_KEY = 'smartbiz_firebase_config_v1';
 
-// Default config from environment or stored custom config
-export const getStoredFirebaseConfig = (): FirebaseConfig | null => {
+// Default config from environment, user custom config, or built-in default
+export const getStoredFirebaseConfig = (): FirebaseConfig => {
   const stored = localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY);
   if (stored) {
     try {
@@ -61,7 +77,8 @@ export const getStoredFirebaseConfig = (): FirebaseConfig | null => {
     };
   }
 
-  return null;
+  // Return the official default credentials
+  return DEFAULT_FIREBASE_CONFIG;
 };
 
 export const saveFirebaseConfig = (config: FirebaseConfig) => {
@@ -76,8 +93,14 @@ export const clearFirebaseConfig = () => {
 let firebaseAppInstance: FirebaseApp | null = null;
 let firestoreDbInstance: Firestore | null = null;
 let authInstance: Auth | null = null;
+let googleProviderInstance: GoogleAuthProvider | null = null;
 
-export const initializeFirebase = (config?: FirebaseConfig | null): { app: FirebaseApp | null; db: Firestore | null; auth: Auth | null; isConnected: boolean } => {
+export const initializeFirebase = (config?: FirebaseConfig | null): { 
+  app: FirebaseApp | null; 
+  db: Firestore | null; 
+  auth: Auth | null; 
+  isConnected: boolean 
+} => {
   const effectiveConfig = config || getStoredFirebaseConfig();
 
   if (!effectiveConfig || !effectiveConfig.apiKey || !effectiveConfig.projectId) {
@@ -93,12 +116,23 @@ export const initializeFirebase = (config?: FirebaseConfig | null): { app: Fireb
 
     firestoreDbInstance = getFirestore(firebaseAppInstance);
     authInstance = getAuth(firebaseAppInstance);
-    return { app: firebaseAppInstance, db: firestoreDbInstance, auth: authInstance, isConnected: true };
+    googleProviderInstance = new GoogleAuthProvider();
+    googleProviderInstance.setCustomParameters({ prompt: 'select_account' });
+
+    return { 
+      app: firebaseAppInstance, 
+      db: firestoreDbInstance, 
+      auth: authInstance, 
+      isConnected: true 
+    };
   } catch (error) {
-    console.warn('Firebase initialization error, falling back to local storage engine:', error);
+    console.warn('Firebase initialization error, fallback mode active:', error);
     return { app: null, db: null, auth: null, isConnected: false };
   }
 };
+
+// Auto-initialize on import with default config
+initializeFirebase();
 
 // Firestore Collection References
 export const COLLECTIONS = {
@@ -110,11 +144,11 @@ export const COLLECTIONS = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Firebase Authentication Service
+// Firebase Authentication Service (Email, Google, Phone)
 // ─────────────────────────────────────────────────────────────────────────────
 export const authService = {
   /**
-   * Create a new user with email & password, then set the displayName.
+   * Create a new user with email & password, then set displayName.
    */
   signUp: async (
     email: string,
@@ -122,16 +156,20 @@ export const authService = {
     displayName: string
   ): Promise<{ user: User | null; error: string | null }> => {
     if (!authInstance) {
-      return { user: null, error: 'Firebase Auth is not initialized. Please configure Firebase first.' };
+      return { user: null, error: 'Firebase Auth is not initialized.' };
     }
     try {
       const credential = await createUserWithEmailAndPassword(authInstance, email, password);
-      // Set the display name on the newly created user
       await updateProfile(credential.user, { displayName });
       return { user: credential.user, error: null };
     } catch (err: any) {
       console.error('Auth signUp error:', err);
-      const message = err?.message || 'Sign-up failed. Please try again.';
+      let message = err?.message || 'Sign-up failed.';
+      if (err?.code === 'auth/email-already-in-use') {
+        message = 'This email is already registered. Please log in instead.';
+      } else if (err?.code === 'auth/weak-password') {
+        message = 'Password should be at least 6 characters.';
+      }
       return { user: null, error: message };
     }
   },
@@ -144,20 +182,110 @@ export const authService = {
     password: string
   ): Promise<{ user: User | null; error: string | null }> => {
     if (!authInstance) {
-      return { user: null, error: 'Firebase Auth is not initialized. Please configure Firebase first.' };
+      return { user: null, error: 'Firebase Auth is not initialized.' };
     }
     try {
       const credential = await signInWithEmailAndPassword(authInstance, email, password);
       return { user: credential.user, error: null };
     } catch (err: any) {
       console.error('Auth signIn error:', err);
-      const message = err?.message || 'Sign-in failed. Please check your credentials.';
+      let message = err?.message || 'Sign-in failed. Please check credentials.';
+      if (err?.code === 'auth/user-not-found' || err?.code === 'auth/wrong-password' || err?.code === 'auth/invalid-credential') {
+        message = 'Invalid email or password. Please verify and try again.';
+      }
       return { user: null, error: message };
     }
   },
 
   /**
-   * Sign out the current user.
+   * Sign in with Google (Continue with Google)
+   */
+  signInWithGoogle: async (): Promise<{ user: User | null; error: string | null }> => {
+    if (!authInstance) {
+      return { user: null, error: 'Firebase Auth is not initialized.' };
+    }
+    try {
+      const provider = googleProviderInstance || new GoogleAuthProvider();
+      const result = await signInWithPopup(authInstance, provider);
+      return { user: result.user, error: null };
+    } catch (err: any) {
+      console.error('Google sign in error:', err);
+      return { user: null, error: err?.message || 'Failed to sign in with Google.' };
+    }
+  },
+
+  /**
+   * Setup Recaptcha for Phone verification
+   */
+  setupPhoneRecaptcha: (containerId: string): RecaptchaVerifier | null => {
+    if (!authInstance || typeof window === 'undefined') return null;
+    try {
+      const existing = (window as any).recaptchaVerifier;
+      if (existing) {
+        try {
+          existing.clear();
+        } catch (e) {}
+      }
+      const verifier = new RecaptchaVerifier(authInstance, containerId, {
+        size: 'invisible',
+        callback: () => {},
+        'expired-callback': () => {
+          console.warn('reCAPTCHA expired');
+        }
+      });
+      (window as any).recaptchaVerifier = verifier;
+      return verifier;
+    } catch (err) {
+      console.error('Recaptcha initialization error:', err);
+      return null;
+    }
+  },
+
+  /**
+   * Send Phone SMS OTP
+   */
+  sendPhoneOtp: async (
+    phoneNumber: string, 
+    containerId: string = 'recaptcha-container'
+  ): Promise<{ confirmationResult: ConfirmationResult | null; error: string | null }> => {
+    if (!authInstance) {
+      return { confirmationResult: null, error: 'Firebase Auth is not initialized.' };
+    }
+    try {
+      const appVerifier = authService.setupPhoneRecaptcha(containerId);
+      if (!appVerifier) {
+        return { confirmationResult: null, error: 'Could not initialize reCAPTCHA security verifier.' };
+      }
+      const confirmationResult = await signInWithPhoneNumber(authInstance, phoneNumber, appVerifier);
+      return { confirmationResult, error: null };
+    } catch (err: any) {
+      console.error('Phone OTP send error:', err);
+      let msg = err?.message || 'Failed to send SMS OTP.';
+      if (err?.code === 'auth/invalid-phone-number') {
+        msg = 'Invalid phone number format. Please include country code (e.g. +923001234567 or +15551234567).';
+      }
+      return { confirmationResult: null, error: msg };
+    }
+  },
+
+  /**
+   * Confirm Phone SMS OTP
+   */
+  confirmPhoneOtp: async (
+    confirmationResult: ConfirmationResult,
+    code: string
+  ): Promise<{ user: User | null; error: string | null }> => {
+    try {
+      const result = await confirmationResult.confirm(code);
+      return { user: result.user, error: null };
+    } catch (err: any) {
+      console.error('OTP confirmation error:', err);
+      return { user: null, error: err?.message || 'Invalid verification code. Please check SMS.' };
+    }
+  },
+
+  /**
+   * Sign out current user
    */
   signOut: async (): Promise<{ error: string | null }> => {
     if (!authInstance) {
@@ -173,20 +301,17 @@ export const authService = {
   },
 
   /**
-   * Subscribe to authentication state changes.
-   * Returns an unsubscribe function.
+   * Subscribe to auth state changes
    */
   onAuthChange: (callback: (user: User | null) => void): (() => void) => {
     if (!authInstance) {
-      console.warn('Firebase Auth is not initialized. Auth state listener not attached.');
-      // Return a no-op unsubscribe so callers don't need to null-check
       return () => {};
     }
     return onAuthStateChanged(authInstance, callback);
   },
 
   /**
-   * Returns the currently signed-in user, or null.
+   * Get current user
    */
   getCurrentUser: (): User | null => {
     if (!authInstance) return null;
@@ -195,19 +320,14 @@ export const authService = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Firestore CRUD operations with smart fallback
+// Firestore CRUD Service
 // ─────────────────────────────────────────────────────────────────────────────
 export const firestoreService = {
-  // Check if active
   isReady: (): boolean => {
     return Boolean(firestoreDbInstance);
   },
 
   // ── User Profile ────────────────────────────────────────────────────────
-
-  /**
-   * Save (create or merge) a user profile document at `users/{uid}`.
-   */
   saveUserProfile: async (uid: string, data: object): Promise<boolean> => {
     if (!firestoreDbInstance) return false;
     try {
@@ -220,10 +340,7 @@ export const firestoreService = {
     }
   },
 
-  /**
-   * Read a user profile document from `users/{uid}`.
-   */
-  getUserProfile: async (uid: string): Promise<object | null> => {
+  getUserProfile: async (uid: string): Promise<any | null> => {
     if (!firestoreDbInstance) return null;
     try {
       const ref = doc(firestoreDbInstance, COLLECTIONS.USERS, uid);
@@ -236,9 +353,7 @@ export const firestoreService = {
   },
 
   // ── Business CRUD ───────────────────────────────────────────────────────
-
-  // Save / Update Business
-  saveBusiness: async (business: BusinessProfile): Promise<boolean> => {
+  saveBusiness: async (business: BusinessProfile & { ownerUid?: string }): Promise<boolean> => {
     if (!firestoreDbInstance) return false;
     try {
       const ref = doc(firestoreDbInstance, COLLECTIONS.BUSINESSES, business.id);
@@ -251,7 +366,7 @@ export const firestoreService = {
   },
 
   // Save / Update Product
-  saveProduct: async (product: Product): Promise<boolean> => {
+  saveProduct: async (product: Product & { ownerUid?: string }): Promise<boolean> => {
     if (!firestoreDbInstance) return false;
     try {
       const ref = doc(firestoreDbInstance, COLLECTIONS.PRODUCTS, product.id);
@@ -276,7 +391,7 @@ export const firestoreService = {
   },
 
   // Save / Update Customer
-  saveCustomer: async (customer: Customer): Promise<boolean> => {
+  saveCustomer: async (customer: Customer & { ownerUid?: string }): Promise<boolean> => {
     if (!firestoreDbInstance) return false;
     try {
       const ref = doc(firestoreDbInstance, COLLECTIONS.CUSTOMERS, customer.id);
@@ -301,7 +416,7 @@ export const firestoreService = {
   },
 
   // Save / Update Receipt
-  saveReceipt: async (receipt: Receipt): Promise<boolean> => {
+  saveReceipt: async (receipt: Receipt & { ownerUid?: string }): Promise<boolean> => {
     if (!firestoreDbInstance) return false;
     try {
       const ref = doc(firestoreDbInstance, COLLECTIONS.RECEIPTS, receipt.id);
@@ -365,9 +480,7 @@ export const firestoreService = {
   },
 
   /**
-   * Fetch all data owned by a specific user.
-   * Finds businesses where `ownerId === uid`, then fetches their products,
-   * customers, and receipts.
+   * Fetch all data owned by a specific user UID
    */
   fetchAllForUser: async (uid: string): Promise<{
     businesses: BusinessProfile[];
@@ -380,38 +493,37 @@ export const firestoreService = {
       // 1. Businesses owned by this user
       const bizQuery = query(
         collection(firestoreDbInstance, COLLECTIONS.BUSINESSES),
-        where('ownerId', '==', uid)
+        where('ownerUid', '==', uid)
       );
       const bizSnap = await getDocs(bizQuery);
       const businesses: BusinessProfile[] = [];
       bizSnap.forEach(d => businesses.push(d.data() as BusinessProfile));
 
-      if (businesses.length === 0) {
+      const businessIds = businesses.map(b => b.id);
+      if (businessIds.length === 0) {
         return { businesses: [], products: [], customers: [], receipts: [] };
       }
 
-      const businessIds = businesses.map(b => b.id);
-
-      // 2. Products for those businesses
+      // 2. Products
       const products: Product[] = [];
       for (const bId of businessIds) {
-        const q = query(collection(firestoreDbInstance!, COLLECTIONS.PRODUCTS), where('businessId', '==', bId));
+        const q = query(collection(firestoreDbInstance, COLLECTIONS.PRODUCTS), where('businessId', '==', bId));
         const snap = await getDocs(q);
         snap.forEach(d => products.push(d.data() as Product));
       }
 
-      // 3. Customers for those businesses
+      // 3. Customers
       const customers: Customer[] = [];
       for (const bId of businessIds) {
-        const q = query(collection(firestoreDbInstance!, COLLECTIONS.CUSTOMERS), where('businessId', '==', bId));
+        const q = query(collection(firestoreDbInstance, COLLECTIONS.CUSTOMERS), where('businessId', '==', bId));
         const snap = await getDocs(q);
         snap.forEach(d => customers.push(d.data() as Customer));
       }
 
-      // 4. Receipts for those businesses
+      // 4. Receipts
       const receipts: Receipt[] = [];
       for (const bId of businessIds) {
-        const q = query(collection(firestoreDbInstance!, COLLECTIONS.RECEIPTS), where('businessId', '==', bId));
+        const q = query(collection(firestoreDbInstance, COLLECTIONS.RECEIPTS), where('businessId', '==', bId));
         const snap = await getDocs(q);
         snap.forEach(d => receipts.push(d.data() as Receipt));
       }

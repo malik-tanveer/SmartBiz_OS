@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useBusiness } from '../context/BusinessContext';
+import { PublicNavbar } from './PublicNavbar';
+import { PublicFooter } from './PublicFooter';
 import { 
   Building2, 
   Receipt as ReceiptIcon, 
@@ -86,45 +88,8 @@ export const AboutUsView: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-3">
-            <img 
-              src="/brand-logo.jpg" 
-              alt="SmartBiz OS" 
-              className="h-11 w-11 rounded-xl object-contain shadow-soft border border-slate-100"
-            />
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xl font-extrabold tracking-tight text-brand-900">SmartBiz OS</span>
-                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-brand-100 text-brand-900 rounded-full border border-brand-200">
-                  About Us
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 font-medium hidden sm:block">
-                Created & Architected by Tanveer Developer
-              </p>
-            </div>
-          </Link>
-
-          <div className="flex items-center gap-3 sm:gap-4">
-            <Link
-              to="/login"
-              className="px-4 py-2 text-xs sm:text-sm font-bold text-slate-700 hover:text-brand-900 hover:bg-slate-100 rounded-xl transition-colors"
-            >
-              Sign In
-            </Link>
-            <button
-              onClick={() => setIsRegisterModalOpen(true)}
-              className="px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold text-white bg-brand-900 hover:bg-brand-800 rounded-xl shadow-soft hover:shadow-premium transition-all flex items-center gap-2"
-            >
-              <span>Register Business</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </header>
+      {/* Unified Public Navbar */}
+      <PublicNavbar />
 
       {/* Hero Section */}
       <section className="relative overflow-hidden pt-12 pb-16 lg:pt-20 lg:pb-24 bg-gradient-to-b from-white via-slate-50 to-brand-50/30">
@@ -207,7 +172,7 @@ export const AboutUsView: React.FC = () => {
 
                 <div className="mt-5 flex items-center gap-3">
                   <span className="px-3 py-1 rounded-lg bg-white/10 text-xs text-brand-100 font-mono">
-                    tanveer.dev@smartbiz.com
+                    mtanveerdev.33@gmail.com
                   </span>
                 </div>
               </div>
@@ -472,28 +437,8 @@ export const AboutUsView: React.FC = () => {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-slate-900 text-slate-400 py-12 border-t border-slate-800 text-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <img src="/brand-logo.jpg" alt="Logo" className="w-8 h-8 rounded-lg object-contain" />
-            <div>
-              <span className="font-bold text-white text-sm">SmartBiz OS</span>
-              <p className="text-[11px] text-slate-500">Engineered by Tanveer Developer &bull; All Rights Reserved 2026</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-6 text-slate-400">
-            <Link to="/" className="hover:text-white transition-colors">Home</Link>
-            <Link to="/about" className="hover:text-white transition-colors font-bold text-white">About Us</Link>
-            <Link to="/login" className="hover:text-white transition-colors">Sign In</Link>
-            <button onClick={() => setIsRegisterModalOpen(true)} className="hover:text-white transition-colors">
-              Register
-            </button>
-            <Link to="/app" className="hover:text-white transition-colors">Dashboard</Link>
-          </div>
-        </div>
-      </footer>
+      {/* Unified Public Footer */}
+      <PublicFooter />
     </div>
   );
 };

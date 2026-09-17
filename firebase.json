@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "smartbiz-os-92c8b",
     "public": "dist",
     "ignore": [
       "firebase.json",

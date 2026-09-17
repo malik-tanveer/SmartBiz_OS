@@ -266,6 +266,24 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </Link>
 
                     <Link
+                      to="/help"
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="w-full px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 rounded-xl flex items-center gap-2"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-slate-400" />
+                      <span>Help Center & Guides</span>
+                    </Link>
+
+                    <Link
+                      to="/contact"
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="w-full px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 rounded-xl flex items-center gap-2"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+                      <span>Contact Support</span>
+                    </Link>
+
+                    <Link
                       to="/app/settings"
                       onClick={() => setIsUserMenuOpen(false)}
                       className="w-full px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 rounded-xl flex items-center gap-2"

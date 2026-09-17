@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useBusiness } from '../context/BusinessContext';
 import { useNavigate, Link } from 'react-router-dom';
+import { PublicNavbar } from './PublicNavbar';
+import { PublicFooter } from './PublicFooter';
 import { BUSINESS_CATEGORIES } from '../data/categories';
 import { 
   Building2, 
@@ -34,39 +36,8 @@ export const BrandLandingPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans">
-      {/* Top Brand Banner & Navigation */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-3">
-            <img 
-              src="/brand-logo.jpg" 
-              alt="SmartBiz OS" 
-              className="h-12 w-12 rounded-xl object-contain shadow-soft border border-slate-100"
-            />
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xl font-extrabold tracking-tight text-brand-900">SmartBiz OS</span>
-                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-brand-100 text-brand-900 rounded-full border border-brand-200">
-                  Business Suite
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 font-medium hidden sm:block">
-                Complete Business Management & Smart Receipt Platform
-              </p>
-            </div>
-          </Link>
-
-          <div className="flex items-center gap-3 sm:gap-4">
-            <button
-              onClick={() => setIsRegisterModalOpen(true)}
-              className="px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold text-white bg-brand-900 hover:bg-brand-800 rounded-xl shadow-soft hover:shadow-premium transition-all flex items-center gap-2"
-            >
-              <span>Register Business</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </header>
+      {/* Unified Public Navigation */}
+      <PublicNavbar />
 
       {/* Hero Section */}
       <section className="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28 bg-gradient-to-b from-white via-slate-50 to-brand-50/40">
@@ -667,8 +638,8 @@ export const BrandLandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* CTA Footer Section */}
-      <section className="py-16 bg-brand-950 text-white">
+      {/* CTA Section */}
+      <section className="py-16 bg-gradient-to-br from-brand-900 to-slate-900 text-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
           <img 
             src="/brand-logo.jpg" 
@@ -684,23 +655,23 @@ export const BrandLandingPage: React.FC = () => {
           <div className="pt-2 flex flex-col sm:flex-row justify-center gap-4">
             <button
               onClick={() => setIsRegisterModalOpen(true)}
-              className="px-8 py-3.5 bg-brand-500 hover:bg-brand-400 text-white font-bold rounded-xl shadow-premium text-sm sm:text-base transition-all flex items-center justify-center gap-2"
+              className="px-8 py-3.5 bg-brand-500 hover:bg-brand-400 text-white font-bold rounded-xl shadow-premium text-sm sm:text-base transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <Building2 className="w-5 h-5" />
               <span>Register Your Business Free</span>
             </button>
             <button
               onClick={() => navigate('/app')}
-              className="px-8 py-3.5 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl border border-white/20 text-sm sm:text-base transition-all flex items-center justify-center gap-2"
+              className="px-8 py-3.5 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl border border-white/20 text-sm sm:text-base transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Explore Demo Workspace</span>
             </button>
           </div>
-          <div className="pt-8 text-xs text-slate-400">
-            © 2026 SmartBiz OS. Complete Business Management & Smart Receipt Platform. All rights reserved.
-          </div>
         </div>
       </section>
+
+      {/* Unified Public Footer */}
+      <PublicFooter />
     </div>
   );
 };
