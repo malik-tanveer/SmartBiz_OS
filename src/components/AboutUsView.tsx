@@ -127,13 +127,13 @@ export const AboutUsView: React.FC = () => {
               className="px-6 py-3.5 bg-white hover:bg-slate-50 text-slate-800 font-bold rounded-xl border border-slate-300 shadow-soft transition-all flex items-center gap-2 text-sm"
             >
               <UserCheck className="w-4 h-4 text-brand-500" />
-              <span>Explore Tanveer Developer Workspace</span>
+              <span>Explore Tanveer Workspace</span>
             </button>
           </div>
         </div>
       </section>
 
-      {/* MEET THE DEVELOPER: TANVEER DEVELOPER */}
+      {/* MEET THE DEVELOPER: Tanveer */}
       <section className="py-16 bg-white border-y border-slate-200 relative">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="p-8 sm:p-12 bg-gradient-to-br from-brand-900 via-brand-900 to-slate-900 rounded-3xl text-white shadow-2xl relative overflow-hidden">
@@ -161,7 +161,7 @@ export const AboutUsView: React.FC = () => {
                 </div>
 
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                  Tanveer Developer
+                  Tanveer
                 </h2>
                 <p className="text-brand-200 text-sm font-medium mt-1">
                   Full Stack SaaS Architect & Engineer
@@ -181,7 +181,7 @@ export const AboutUsView: React.FC = () => {
               <div className="lg:col-span-8 space-y-4">
                 <div className="border-l-4 border-brand-400 pl-4 py-1">
                   <h3 className="text-xl sm:text-2xl font-bold text-white">
-                    "Is Ko Tanveer Developer Ne Banaya Hai" — The Vision & Motivation
+                    "Is Ko Tanveer Ne Banaya Hai" — The Vision & Motivation
                   </h3>
                   <p className="text-brand-200 text-xs sm:text-sm mt-1">
                     Bridging traditional business management with institutional cloud intelligence.
@@ -189,7 +189,7 @@ export const AboutUsView: React.FC = () => {
                 </div>
 
                 <p className="text-slate-200 text-sm sm:text-base leading-relaxed">
-                  Hi, I’m <strong>Tanveer Developer</strong>. I designed and engineered <strong>SmartBiz OS</strong> from the ground up because I saw hard-working business owners, pharmacists, restaurant operators, and retail merchants struggling every single day with outdated paper pads, chaotic loose receipts, untracked stock quantities, and clunky, overpriced POS machines.
+                  Hi, I’m <strong>Tanveer</strong>. I designed and engineered <strong>SmartBiz OS</strong> from the ground up because I saw hard-working business owners, pharmacists, restaurant operators, and retail merchants struggling every single day with outdated paper pads, chaotic loose receipts, untracked stock quantities, and clunky, overpriced POS machines.
                 </p>
 
                 <p className="text-slate-200 text-sm sm:text-base leading-relaxed">
@@ -385,7 +385,7 @@ export const AboutUsView: React.FC = () => {
               Engineered For Reliability
             </span>
             <h2 className="text-3xl font-extrabold text-slate-900 mt-2">
-              Technology Stack Designed by Tanveer Developer
+              Technology Stack Designed by Tanveer
             </h2>
             <p className="text-slate-600 text-sm mt-3">
               Built with industry-standard, future-proof frameworks providing lightning-fast rendering and military-grade stability.

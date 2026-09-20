@@ -262,7 +262,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       className="w-full px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 rounded-xl flex items-center gap-2"
                     >
                       <Info className="w-3.5 h-3.5 text-slate-400" />
-                      <span>About Us &bull; Tanveer Developer</span>
+                      <span>About Us &bull; Tanveer</span>
                     </Link>
 
                     <Link

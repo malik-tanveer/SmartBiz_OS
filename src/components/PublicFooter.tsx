@@ -41,7 +41,7 @@ export const PublicFooter: React.FC = () => {
             <div className="pt-2 flex flex-col space-y-2 text-xs">
               <div className="flex items-center gap-2 text-slate-300">
                 <Code2 className="w-4 h-4 text-brand-400 shrink-0" />
-                <span>Created & Architected by <strong>Tanveer Developer</strong></span>
+                <span>Created & Architected by <strong>Tanveer</strong></span>
               </div>
               <div className="flex items-center gap-2 text-emerald-400">
                 <CloudCheck className="w-4 h-4 shrink-0" />
@@ -61,10 +61,10 @@ export const PublicFooter: React.FC = () => {
                 <Link to="/about" className="hover:text-white transition-colors">About Us</Link>
               </li>
               <li>
-                <Link to="/help" className="hover:text-white transition-colors">Help Center & Docs</Link>
+                <Link to="/contact" className="hover:text-white transition-colors">Contact</Link>
               </li>
               <li>
-                <Link to="/contact" className="hover:text-white transition-colors">Contact Support</Link>
+                <Link to="/help" className="hover:text-white transition-colors">Help & Docs</Link>
               </li>
               <li>
                 <Link to="/login" className="hover:text-white transition-colors">Sign In to Dashboard</Link>
@@ -74,7 +74,7 @@ export const PublicFooter: React.FC = () => {
                   onClick={() => setIsRegisterModalOpen(true)}
                   className="hover:text-brand-300 transition-colors cursor-pointer text-left font-semibold text-brand-400"
                 >
-                  Register Business Free
+                  Register Business
                 </button>
               </li>
             </ul>
@@ -119,7 +119,7 @@ export const PublicFooter: React.FC = () => {
         {/* Bottom Bar */}
         <div className="mt-12 pt-8 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
           <div>
-            &copy; 2026 SmartBiz OS. All rights reserved. Built & Architected by <strong>Tanveer Developer</strong>.
+            &copy; 2026 SmartBiz OS. All rights reserved. Built & Architected by <strong>Tanveer</strong>.
           </div>
           <div className="flex items-center gap-6">
             <Link to="/privacy" className="hover:text-slate-300 transition-colors">Privacy Policy</Link>

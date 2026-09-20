@@ -71,7 +71,7 @@ export const ContactView: React.FC = () => {
           </h1>
 
           <p className="text-slate-600 text-sm sm:text-base max-w-2xl mx-auto">
-            Have a question about receipt templates, thermal printers, Firebase synchronization, or custom features? Reach out directly to Tanveer Developer and our dedicated team.
+            Have a question about receipt templates, thermal printers, Firebase synchronization, or custom features? Reach out directly to Tanveer and our dedicated team.
           </p>
         </div>
       </section>
@@ -208,7 +208,7 @@ export const ContactView: React.FC = () => {
                   <Code2 className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-base">Tanveer Developer</h3>
+                  <h3 className="font-extrabold text-base">Tanveer</h3>
                   <p className="text-xs text-brand-200">Lead Architect & Creator of SmartBiz OS</p>
                 </div>
               </div>

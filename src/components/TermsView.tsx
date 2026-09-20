@@ -35,7 +35,7 @@ export const TermsView: React.FC = () => {
             <span>1. Acceptance of Terms</span>
           </h2>
           <p>
-            By accessing, registering an account on, or utilizing <strong>SmartBiz OS</strong>, you agree to be bound by these Terms and Conditions. SmartBiz OS is a digital business management, product inventory, and smart receipt creation software engineered by <strong>Tanveer Developer</strong>. If you do not agree to these terms, please refrain from using the platform.
+            By accessing, registering an account on, or utilizing <strong>SmartBiz OS</strong>, you agree to be bound by these Terms and Conditions. SmartBiz OS is a digital business management, product inventory, and smart receipt creation software engineered by <strong>Tanveer</strong>. If you do not agree to these terms, please refrain from using the platform.
           </p>
         </section>
 

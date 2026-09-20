@@ -492,7 +492,7 @@ export const LoginView: React.FC = () => {
 
       {/* Footer */}
       <footer className="p-4 text-center text-xs text-slate-400 border-t border-slate-200">
-        SmartBiz OS &bull; Engineered by <strong>Tanveer Developer</strong> &bull; Firebase Cloud Firestore Enabled
+        SmartBiz OS &bull; Engineered by <strong>Tanveer</strong> &bull; Firebase Cloud Firestore Enabled
       </footer>
     </div>
   );

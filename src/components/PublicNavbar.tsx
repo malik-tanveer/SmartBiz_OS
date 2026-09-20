@@ -21,8 +21,8 @@ export const PublicNavbar: React.FC = () => {
   const navLinks = [
     { label: 'Home', path: '/' },
     { label: 'About Us', path: '/about' },
-    { label: 'Help Center', path: '/help' },
     { label: 'Contact', path: '/contact' },
+    { label: 'Help Center', path: '/help' },
   ];
 
   const isActive = (path: string) => {

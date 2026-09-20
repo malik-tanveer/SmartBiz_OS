@@ -133,7 +133,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Auth loading state
   const [authLoading, setAuthLoading] = useState(true);
 
-  // Users State
+  // Users State — start empty; demo users only load on explicit reset
   const [users, setUsers] = useState<UserAccount[]>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.USERS);
     if (saved) {
@@ -930,7 +930,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     addToast({
       type: 'info',
       title: 'Sample Data Restored',
-      message: 'Loaded Tanveer Developer pharmacy business data.'
+      message: 'Loaded Tanveer pharmacy business data.'
     });
   };
 

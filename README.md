@@ -1,7 +1,7 @@
 # SmartBiz OS (Invoicify Pro) 🚀
 
 > **Next-Generation Cloud POS, Thermal Receipt Generator & Real-Time Multi-Tenant Business Management Suite**  
-> **Lead Architect & Developer:** **Tanveer Developer**  
+> **Lead Architect & Developer:** **Tanveer**  
 > **Firebase Project:** `smartbiz-os-92c8b`
 
 ---
@@ -54,7 +54,7 @@ SmartBiz OS provides a modern UI architecture separating public marketing pages 
 
 ### Public Pages (Unified `PublicNavbar` & `PublicFooter`):
 - **`/`**: Brand Landing Page with hero section, live feature showcase, feature highlights, and interactive demo.
-- **`/about`**: About Us page highlighting the platform mission, vision, and creator (**Tanveer Developer**).
+- **`/about`**: About Us page highlighting the platform mission, vision, and creator (**Tanveer**).
 - **`/help`**: Help Center with categorized FAQs, thermal printer configuration guides, and troubleshooting steps.
 - **`/contact`**: Contact & Support page with inquiry form and direct contact channels.
 - **`/privacy`**: Comprehensive Privacy Policy explaining data storage, Firestore encryption, and user rights.
@@ -164,6 +164,6 @@ firebase deploy --only hosting
 
 ## 👨‍💻 Author & Credits
 
-- **Creator & Lead Architect**: **Tanveer Developer**
+- **Creator & Lead Architect**: **Tanveer**
 - **Platform**: SmartBiz OS (Invoicify Pro)
 - **License**: MIT License & proprietary rights reserved.
