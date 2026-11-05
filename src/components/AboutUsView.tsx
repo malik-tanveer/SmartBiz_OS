@@ -7,26 +7,13 @@ import {
   Package, 
   Users, 
   BarChart3, 
-  ShieldCheck, 
   Code2, 
   Sparkles, 
   CheckCircle2, 
   ArrowRight, 
-  Layers, 
   Database, 
-  Smartphone, 
-  Printer, 
-  HeartHandshake, 
-  Cpu, 
-  ExternalLink,
-  Mail,
   UserCheck,
   Check,
-  Flame,
-  Globe,
-  Share2,
-  Calendar,
-  DollarSign
 } from 'lucide-react';
 
 export const AboutUsView: React.FC = () => {
@@ -47,32 +34,32 @@ export const AboutUsView: React.FC = () => {
     { name: 'Multi-Tenant Isolation', desc: 'Strict workspace segregation ensuring private business confidentiality.' },
   ];
 
-  const solvedProblems = [
-    {
-      problem: 'Scattered Paper Receipts & Faded Thermal Paper',
-      solution: 'All receipts saved permanently in the cloud and local storage, searchable by receipt number, customer, or date in milliseconds.'
-    },
-    {
-      problem: 'Surprise Stockouts & Blind Inventory',
-      solution: 'Automated stock deduction upon receipt creation, configurable low-stock thresholds, and visual inventory health indicators.'
-    },
-    {
-      problem: 'Lost Customer Records & Untracked Balances',
-      solution: 'Integrated CRM storing phone, address, total lifetime spend, unpaid invoices, and customer-specific transaction history.'
-    },
-    {
-      problem: 'Generic, Unprofessional Receipts',
-      solution: '5 bespoke design templates (Modern, Corporate, Thermal POS 80mm, Boutique, Blueprint) with custom logos, branding colors, and terms.'
-    },
-    {
-      problem: 'Costly POS Hardware & Monthly Subscriptions',
-      solution: 'Runs on any mobile phone, tablet, laptop, or desktop without any specialized hardware locks or expensive monthly licenses.'
-    },
-    {
-      problem: 'Data Leaks Across Multiple Businesses',
-      solution: 'Every business owner has their own isolated account and dashboard. No business can ever see another company’s private data.'
-    }
-  ];
+ const solvedProblems = [
+  {
+    problem: 'Scattered Paper Receipts & Faded Thermal Paper',
+    solution: 'All your business receipts are securely saved in the cloud, so there is no need to worry about losing them. Easily access, search, and manage your receipts anytime by receipt number, customer, or date.'
+  },
+  {
+    problem: 'Surprise Stockouts & Blind Inventory',
+    solution: 'Keep your inventory under control with automatic stock updates after confirmed receipts, configurable low-stock alerts, and clear inventory status indicators.'
+  },
+  {
+    problem: 'Lost Customer Records & Untracked Balances',
+    solution: 'All customer information and transaction records stay organized in one place. Easily manage customer details, purchase history, lifetime spending, and outstanding balances.'
+  },
+  {
+    problem: 'Generic, Unprofessional Receipts',
+    solution: 'Create professional receipts using 5 customizable templates (Modern, Corporate, Thermal POS 80mm, Boutique, Blueprint), with your own business logo, branding colors, and terms.'
+  },
+  {
+    problem: 'Costly POS Hardware & Monthly Subscriptions',
+    solution: 'Manage your business from any mobile phone, tablet, laptop, or desktop without depending on specialized POS hardware.'
+  },
+  {
+    problem: 'Data Leaks Across Multiple Businesses',
+    solution: 'Your business data stays private in your own dedicated workspace. Everything you manage is securely stored in the cloud, so you can access and manage your business records whenever you need them, without worrying about losing your work.'
+  }
+];
 
   const dailyWorkflow = [
     {
@@ -144,7 +131,7 @@ export const AboutUsView: React.FC = () => {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-100 border border-brand-200 text-brand-900 text-xs font-bold mb-6">
             <Sparkles className="w-4 h-4 text-brand-500" />
-            <span>Hamare Baare Mein &bull; The Mission Behind SmartBiz OS</span>
+            <span> &bull; The Mission Behind SmartBiz OS</span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.15] max-w-4xl mx-auto">

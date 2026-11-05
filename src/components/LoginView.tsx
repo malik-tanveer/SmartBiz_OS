@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
 import { useBusiness } from '../context/BusinessContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { 
-  Building2, 
-  Lock, 
-  Mail, 
-  ArrowRight, 
-  Sparkles, 
-  CheckCircle, 
-  UserCheck, 
-  ShieldCheck, 
-  Info, 
-  Eye, 
+import {
+  Building2,
+  Lock,
+  Mail,
+  ArrowRight,
+  Sparkles,
+  CheckCircle,
+  UserCheck,
+  ShieldCheck,
+  Info,
+  Eye,
   EyeOff,
   User,
   ExternalLink
@@ -66,9 +66,9 @@ export const LoginView: React.FC = () => {
       {/* Top Simple Header */}
       <header className="p-4 sm:p-6 flex items-center justify-between max-w-7xl mx-auto w-full">
         <Link to="/" className="flex items-center gap-3">
-          <img 
-            src="/brand-logo.jpg" 
-            alt="Logo" 
+          <img
+            src="/brand-logo.jpg"
+            alt="Logo"
             className="w-10 h-10 rounded-xl object-contain border border-slate-200 shadow-soft"
           />
           <div>
@@ -79,7 +79,7 @@ export const LoginView: React.FC = () => {
 
         <div className="flex items-center gap-4 text-xs font-semibold">
           <Link to="/about" className="text-slate-600 hover:text-brand-900 transition-colors hidden sm:block">
-            Hamare Baare Mein &bull; Tanveer Developer
+            About & Features
           </Link>
           <Link to="/" className="text-slate-600 hover:text-brand-900 transition-colors">
             Back to Home
@@ -99,7 +99,7 @@ export const LoginView: React.FC = () => {
               Sign In to Your Workspace
             </h1>
             <p className="text-xs text-slate-500 max-w-xs mx-auto">
-              Har user ka apna independent dashboard aur personal business data secure hota hai.
+              Every user has their own independent dashboard, and their personal business data is kept secure.
             </p>
           </div>
 
@@ -123,7 +123,7 @@ export const LoginView: React.FC = () => {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="e.g. tanveer.dev@smartbiz.com"
+                  placeholder="e.g. mtanveerdev.33@gmail.com"
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-200 rounded-xl text-xs sm:text-sm text-slate-900 font-medium transition-all outline-hidden"
                   required
                 />
@@ -135,7 +135,6 @@ export const LoginView: React.FC = () => {
                 <label className="block text-xs font-bold text-slate-700">
                   Password
                 </label>
-                <span className="text-[11px] text-slate-400">Default: password123</span>
               </div>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -188,9 +187,8 @@ export const LoginView: React.FC = () => {
                     className="w-full p-2.5 rounded-xl border border-slate-200 hover:border-brand-400 hover:bg-brand-50/50 transition-all text-left flex items-center justify-between group"
                   >
                     <div className="flex items-center gap-2.5 truncate">
-                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
-                        isTanveer ? 'bg-brand-900 text-white' : 'bg-slate-200 text-slate-700'
-                      }`}>
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${isTanveer ? 'bg-brand-900 text-white' : 'bg-slate-200 text-slate-700'
+                        }`}>
                         {isTanveer ? 'TD' : usr.fullName.charAt(0)}
                       </div>
                       <div className="truncate">

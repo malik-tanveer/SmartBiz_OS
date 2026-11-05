@@ -237,7 +237,7 @@ export const BusinessRegistrationModal: React.FC = () => {
                     required
                     value={ownerName}
                     onChange={(e) => setOwnerName(e.target.value)}
-                    placeholder="e.g. Dr. Raymond Foster / Syed Ahmed"
+                    placeholder="e.g. Dr. Ahmed Khan / Ayesha Malik"
                     className="w-full pl-9 pr-3 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all"
                   />
                   <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -257,7 +257,7 @@ export const BusinessRegistrationModal: React.FC = () => {
                       required
                       value={ownerPhone}
                       onChange={(e) => setOwnerPhone(e.target.value)}
-                      placeholder="+1 (555) 000-0000"
+                      placeholder="+92 300 1234567"
                       className="w-full pl-9 pr-3 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all"
                     />
                     <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -349,7 +349,7 @@ export const BusinessRegistrationModal: React.FC = () => {
                     required
                     value={businessName}
                     onChange={(e) => setBusinessName(e.target.value)}
-                    placeholder="e.g. Apex Health Pharmacy / Nova Apparel"
+                    placeholder="e.g. Al-Shifa Medical Store / Lahore Garments"
                     className="w-full pl-9 pr-3 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all font-semibold"
                   />
                   <Building2 className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -369,7 +369,7 @@ export const BusinessRegistrationModal: React.FC = () => {
                       required
                       value={businessPhone}
                       onChange={(e) => setBusinessPhone(e.target.value)}
-                      placeholder="+1 (555) 382-9011"
+                      placeholder="+92 300 7654321"
                       className="w-full pl-9 pr-3 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all"
                     />
                     <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -404,7 +404,7 @@ export const BusinessRegistrationModal: React.FC = () => {
                     type="text"
                     value={businessAddress}
                     onChange={(e) => setBusinessAddress(e.target.value)}
-                    placeholder="Suite 400, 742 Evergreen Plaza, New York"
+                    placeholder="Shop 12, Main Market, Gulberg, Lahore, Pakistan"
                     className="w-full pl-9 pr-3 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all"
                   />
                   <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -526,7 +526,7 @@ export const BusinessRegistrationModal: React.FC = () => {
                     required
                     value={customCategoryText}
                     onChange={(e) => setCustomCategoryText(e.target.value)}
-                    placeholder="e.g. Vintage Watch Restorer / Drone Photography"
+                    placeholder="e.g. Handmade Khussa Workshop / Wedding Photography"
                     className="w-full px-3 py-2 text-xs rounded-lg border border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white"
                   />
                 </div>

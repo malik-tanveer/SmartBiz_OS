@@ -11,12 +11,8 @@ import {
   Edit3, 
   Trash2, 
   Receipt as ReceiptIcon, 
-  X, 
-  Eye, 
-  Sparkles, 
-  DollarSign, 
-  Award,
-  ArrowRight
+  X,
+  Eye
 } from 'lucide-react';
 
 interface CustomerManagerProps {
@@ -103,14 +99,14 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
   // Submit customer form
   const handleSaveCustomer = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formName.trim()) return;
+    if (!formName.trim() || !formEmail.trim() || !formAddress.trim()) return;
 
     if (editingCustomerId) {
       updateCustomer(editingCustomerId, {
         name: formName.trim(),
         phone: formPhone.trim() || undefined,
-        email: formEmail.trim() || undefined,
-        address: formAddress.trim() || undefined,
+        email: formEmail.trim(),
+        address: formAddress.trim(),
         group: formGroup,
         notes: formNotes.trim() || undefined,
       });
@@ -118,8 +114,8 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
       addCustomer({
         name: formName.trim(),
         phone: formPhone.trim() || undefined,
-        email: formEmail.trim() || undefined,
-        address: formAddress.trim() || undefined,
+        email: formEmail.trim(),
+        address: formAddress.trim(),
         group: formGroup,
         notes: formNotes.trim() || undefined,
       });
@@ -366,12 +362,12 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
                   required
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  placeholder="e.g. Eleanor Vance / Sterling Architecture"
+                  placeholder="e.g. Ahmed Khan"
                   className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500/30 font-semibold"
                 />
               </div>
 
-              {/* Phone & Email (Optional) */}
+              {/* Phone (Optional) & Email (Required) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -381,35 +377,37 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
                     type="tel"
                     value={formPhone}
                     onChange={(e) => setFormPhone(e.target.value)}
-                    placeholder="+1 (555) 000-0000"
+                    placeholder="+92 300 1234567"
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Email Address <span className="text-slate-400 font-normal">(optional)</span>
+                    Email Address <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="email"
+                    required
                     value={formEmail}
                     onChange={(e) => setFormEmail(e.target.value)}
-                    placeholder="client@example.com"
+                    placeholder="ahmed@example.com"
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300"
                   />
                 </div>
               </div>
 
-              {/* Address (Optional) */}
+              {/* Address (Required) */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Address / City <span className="text-slate-400 font-normal">(optional)</span>
+                  Address / City <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
+                  required
                   value={formAddress}
                   onChange={(e) => setFormAddress(e.target.value)}
-                  placeholder="412 West End Avenue, New York"
+                  placeholder="House 12, Gulberg III, Lahore"
                   className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300"
                 />
               </div>

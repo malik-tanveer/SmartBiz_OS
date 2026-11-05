@@ -68,37 +68,7 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
   const [isQuickAddCustomerOpen, setIsQuickAddCustomerOpen] = useState(false);
 
   // Line Items
-  const [items, setItems] = useState<ReceiptItem[]>(() => {
-    // If products exist, pre-select the first product for convenience
-    if (products.length > 0) {
-      const p = products[0];
-      return [{
-        id: 'item-' + Date.now(),
-        productId: p.id,
-        name: p.name,
-        sku: p.sku,
-        description: p.description,
-        quantity: 1,
-        unitPrice: p.price,
-        costPrice: p.costPrice,
-        taxRate: p.taxRate !== undefined ? p.taxRate : activeBusiness.defaultTaxRate,
-        discount: 0,
-        discountType: 'percentage',
-        total: p.price
-      }];
-    }
-    return [{
-      id: 'item-' + Date.now(),
-      name: 'Standard Service / Consultation',
-      sku: 'SRV-001',
-      quantity: 1,
-      unitPrice: 50.00,
-      taxRate: activeBusiness.defaultTaxRate,
-      discount: 0,
-      discountType: 'percentage',
-      total: 50.00
-    }];
-  });
+  const [items, setItems] = useState<ReceiptItem[]>([]);
 
   // Discounts, Taxes, Additional Charges
   const [overallDiscountType, setOverallDiscountType] = useState<'percentage' | 'fixed'>('percentage');
@@ -240,7 +210,6 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
 
   // Remove line item
   const handleRemoveItem = (id: string) => {
-    if (items.length <= 1) return;
     setItems(prev => prev.filter(item => item.id !== id));
   };
 
@@ -337,6 +306,10 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
 
   // Save receipt
   const handleSaveReceipt = () => {
+    if (items.length === 0) {
+      window.alert('Please add at least one product or service before generating the receipt.');
+      return;
+    }
     if (!customerName.trim()) {
       setCustomerName('Walk-in Customer');
     }
@@ -454,7 +427,7 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
             {/* Accent Color presets */}
             <div className="flex items-center gap-2 pt-1">
               <span className="text-[11px] font-bold text-slate-500">Accent:</span>
-              {['#4F7C82', '#0B2E33', '#2563EB', '#059669', '#D97706', '#7C3AED', '#DC2626'].map((color) => (
+              {['#4F7C82', '#0B2E33', '#2563EB', '#059669'].map((color) => (
                 <button
                   key={color}
                   type="button"
@@ -683,6 +656,11 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
 
             {/* Line Items Table */}
             <div className="space-y-3 pt-2">
+              {items.length === 0 && (
+                <p className="text-center text-xs text-slate-500 py-4">
+                  No products selected. Add a product or custom item to get started.
+                </p>
+              )}
               {items.map((item, index) => (
                 <div 
                   key={item.id} 
@@ -708,8 +686,7 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
                     <button
                       type="button"
                       onClick={() => handleRemoveItem(item.id)}
-                      disabled={items.length <= 1}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 disabled:opacity-30 rounded-lg transition-colors"
+                      className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg transition-colors"
                       title="Remove line item"
                     >
                       <Trash2 className="w-4 h-4" />

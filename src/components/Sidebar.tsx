@@ -86,7 +86,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       to: '/app/settings',
       end: true,
-      label: 'Settings & Cloud Sync',
+      label: 'Settings',
       icon: <Settings className="w-4 h-4" />
     }
   ];

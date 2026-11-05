@@ -128,7 +128,7 @@ export const ProductManager: React.FC = () => {
         price: Number(formPrice) || 0,
         costPrice: Number(formCostPrice) || 0,
         taxRate: Number(formTaxRate) || 0,
-        stock: formType === 'physical' ? Number(formStock) || 0 : 999,
+        stock: formType === 'physical' ? Number(formStock) || 0 : 50,
         lowStockThreshold: Number(formLowStockThreshold) || 5,
         isAvailable: formIsAvailable,
         unit: formUnit || 'pcs',
@@ -144,7 +144,7 @@ export const ProductManager: React.FC = () => {
         price: Number(formPrice) || 0,
         costPrice: Number(formCostPrice) || 0,
         taxRate: Number(formTaxRate) || 0,
-        stock: formType === 'physical' ? Number(formStock) || 0 : 999,
+        stock: formType === 'physical' ? Number(formStock) || 0 : 50,
         lowStockThreshold: Number(formLowStockThreshold) || 5,
         isAvailable: formIsAvailable,
         unit: formUnit || 'pcs',
@@ -357,7 +357,7 @@ export const ProductManager: React.FC = () => {
                               isLow ? 'bg-amber-100 text-amber-800' :
                               'text-slate-800'
                             }`}>
-                              {p.stock} {p.unit || ''}
+                              {p.stock}
                             </span>
                             <button
                               onClick={() => adjustStock(p.id, 1)}
@@ -368,7 +368,9 @@ export const ProductManager: React.FC = () => {
                             </button>
                           </div>
                         ) : (
-                          <span className="text-slate-400 font-mono text-[11px]">Unlimited</span>
+                          <span className="font-mono font-bold px-2 py-0.5 rounded text-xs text-slate-800">
+                            {p.stock}
+                          </span>
                         )}
                       </td>
                       <td className="py-3.5 px-4 text-center">
