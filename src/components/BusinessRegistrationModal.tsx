@@ -39,8 +39,8 @@ export const BusinessRegistrationModal: React.FC = () => {
   const [businessPhone, setBusinessPhone] = useState('');
   const [businessEmail, setBusinessEmail] = useState('');
   const [businessAddress, setBusinessAddress] = useState('');
-  const [businessLogoUrl, setBusinessLogoUrl] = useState('/brand-logo.jpg');
-  const [selectedCurrency, setSelectedCurrency] = useState('USD');
+  const [businessLogoUrl, setBusinessLogoUrl] = useState('');
+  const [selectedCurrency, setSelectedCurrency] = useState('PKR');
 
   // Step 3: Business Category
   const [selectedCategory, setSelectedCategory] = useState<BusinessCategory>('Medical Store / Pharmacy');

@@ -78,12 +78,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: <Users className="w-4 h-4" />
     },
     {
-      to: '/app/customizer',
-      end: true,
-      label: 'Receipt Designer',
-      icon: <Palette className="w-4 h-4" />
-    },
-    {
       to: '/app/analytics',
       end: true,
       label: 'Business Analytics',
@@ -209,16 +203,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Cloud database badge */}
         <div className="flex justify-between items-center text-[10px] text-slate-400 px-1">
-          <span className="flex items-center gap-1">
-            {isFirebaseConnected ? (
-              <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Cloud Synced
-              </span>
-            ) : (
-              <span>Local Offline Engine</span>
-            )}
-          </span>
           <Link 
             to="/"
             className="text-brand-600 hover:text-brand-800 font-semibold"

@@ -13,12 +13,9 @@ import { ReceiptPreviewModal } from './components/ReceiptPreviewModal';
 import { ShareReceiptModal } from './components/ShareReceiptModal';
 import { ProductManager } from './components/ProductManager';
 import { CustomerManager } from './components/CustomerManager';
-import { ReceiptCustomizer } from './components/ReceiptCustomizer';
 import { AnalyticsView } from './components/AnalyticsView';
 import { BusinessSettingsView } from './components/BusinessSettingsView';
 import { BusinessRegistrationModal } from './components/BusinessRegistrationModal';
-import { SmartSuggestionsDrawer } from './components/SmartSuggestionsDrawer';
-import { FirebaseSyncModal } from './components/FirebaseSyncModal';
 import { ToastContainer } from './components/ToastContainer';
 
 // Auth Guard: Redirects to /login if no user session is active
@@ -99,15 +96,6 @@ const AppLayout: React.FC = () => {
         onClose={() => setShareReceiptId(null)}
       />
 
-      <SmartSuggestionsDrawer
-        isOpen={suggestionsDrawerOpen}
-        onClose={() => setSuggestionsDrawerOpen(false)}
-      />
-
-      <FirebaseSyncModal
-        isOpen={firebaseModalOpen}
-        onClose={() => setFirebaseModalOpen(false)}
-      />
 
       {/* Global Toast Alerts */}
       <ToastContainer />
@@ -231,7 +219,6 @@ export function App() {
               <Route path="receipts/:id" element={<SingleReceiptRoute />} />
               <Route path="products" element={<ProductManager />} />
               <Route path="customers" element={<CustomerManagerRoute />} />
-              <Route path="customizer" element={<ReceiptCustomizer />} />
               <Route path="analytics" element={<AnalyticsView />} />
               <Route path="settings" element={<BusinessSettingsRoute />} />
             </Route>

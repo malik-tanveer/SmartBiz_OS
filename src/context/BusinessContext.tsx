@@ -389,7 +389,11 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
 
         // Firebase user exists but no local user — try to fetch from Firestore
-        const profile = await firestoreService.getUserProfile(firebaseResult.user.uid);
+        const profile = await firestoreService.getUserProfile(firebaseResult.user.uid) as {
+          fullName?: string;
+          phone?: string;
+          businessId?: string;
+        } | null;
         if (profile) {
           const newLocalUser: UserAccount = {
             id: 'user-' + Date.now(),

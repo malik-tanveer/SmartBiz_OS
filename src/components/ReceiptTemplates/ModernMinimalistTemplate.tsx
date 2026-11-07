@@ -191,28 +191,6 @@ export const ModernMinimalistTemplate: React.FC<TemplateProps> = ({
             </div>
           )}
 
-          {branding.showQrCode && (
-            <div className="flex items-center gap-3 pt-2">
-              <div className="w-14 h-14 bg-slate-100 border border-slate-200 rounded p-1 flex items-center justify-center">
-                {/* Simulated digital verification QR code */}
-                <div className="w-full h-full border border-slate-400 grid grid-cols-3 gap-0.5 p-0.5">
-                  <div className="bg-slate-800"></div>
-                  <div className="bg-slate-300"></div>
-                  <div className="bg-slate-800"></div>
-                  <div className="bg-slate-300"></div>
-                  <div className="bg-slate-800"></div>
-                  <div className="bg-slate-300"></div>
-                  <div className="bg-slate-800"></div>
-                  <div className="bg-slate-300"></div>
-                  <div className="bg-slate-800"></div>
-                </div>
-              </div>
-              <div className="text-[10px] text-slate-400">
-                <span className="font-bold text-slate-600 block">Digital Verification</span>
-                Scan to verify receipt authenticity and digital invoice record.
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Totals Summary */}

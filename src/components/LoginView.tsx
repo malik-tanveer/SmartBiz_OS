@@ -27,7 +27,7 @@ export const LoginView: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
@@ -38,22 +38,22 @@ export const LoginView: React.FC = () => {
 
     setIsLoading(true);
 
-    setTimeout(() => {
-      const res = loginUser(email, password);
-      setIsLoading(false);
-      if (res.success) {
-        navigate('/app');
-      } else {
-        setErrorMsg(res.message || 'Login failed. Please check your credentials.');
-      }
-    }, 300);
+    const res = await loginUser(email, password);
+    setIsLoading(false);
+    if (res.success) {
+      navigate('/app');
+    } else {
+      setErrorMsg(res.message || 'Login failed. Please check your credentials.');
+    }
   };
 
-  const handleQuickLogin = (userEmail: string, userPass?: string) => {
+  const handleQuickLogin = async (userEmail: string, userPass?: string) => {
     setEmail(userEmail);
     setPassword(userPass || 'password123');
     setErrorMsg('');
-    const res = loginUser(userEmail, userPass || 'password123');
+    setIsLoading(true);
+    const res = await loginUser(userEmail, userPass || 'password123');
+    setIsLoading(false);
     if (res.success) {
       navigate('/app');
     } else {

@@ -58,13 +58,6 @@ export const BrandLandingPage: React.FC = () => {
 
           <div className="flex items-center gap-3 sm:gap-4">
             <button
-              onClick={() => navigate('/app')}
-              className="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-700 hover:text-brand-900 hover:bg-slate-100 rounded-lg transition-colors flex items-center gap-1.5"
-            >
-              <Play className="w-3.5 h-3.5 text-brand-500" />
-              <span>Explore Demo Workspace</span>
-            </button>
-            <button
               onClick={() => setIsRegisterModalOpen(true)}
               className="px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold text-white bg-brand-900 hover:bg-brand-800 rounded-xl shadow-soft hover:shadow-premium transition-all flex items-center gap-2"
             >
