@@ -1,0 +1,312 @@
+import React, { useState, useMemo } from 'react';
+import { useBusiness } from '../context/BusinessContext';
+import { useNavigate } from 'react-router-dom';
+import { 
+  Receipt as ReceiptIcon, 
+  Search, 
+  Filter, 
+  Calendar, 
+  Eye, 
+  Printer, 
+  Download, 
+  Share2, 
+  Trash2, 
+  Plus, 
+  DollarSign, 
+  ArrowUpDown,
+  CheckCircle,
+  Clock
+} from 'lucide-react';
+
+interface ReceiptHistoryProps {
+  onOpenReceipt: (id: string) => void;
+  onOpenShareModal: (id: string) => void;
+}
+
+export const ReceiptHistory: React.FC<ReceiptHistoryProps> = ({
+  onOpenReceipt,
+  onOpenShareModal,
+}) => {
+  const navigate = useNavigate();
+  const { 
+    activeBusiness, 
+    receipts, 
+    deleteReceipt, 
+    markReceiptStatus 
+  } = useBusiness();
+
+  const currencySymbol = activeBusiness.currencySymbol || '$';
+
+  // Filters
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('All');
+  const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7days' | 'month'>('all');
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'highest' | 'lowest'>('newest');
+
+  // Filtered and sorted receipts
+  const filteredReceipts = useMemo(() => {
+    return receipts.filter(r => {
+      // Search
+      const searchLower = searchTerm.toLowerCase();
+      const matchSearch = 
+        r.receiptNumber.toLowerCase().includes(searchLower) ||
+        r.customerName.toLowerCase().includes(searchLower) ||
+        (r.customerPhone && r.customerPhone.includes(searchLower)) ||
+        r.items.some(it => it.name.toLowerCase().includes(searchLower));
+
+      if (!matchSearch) return false;
+
+      // Status
+      if (statusFilter !== 'All' && r.paymentStatus !== statusFilter) {
+        return false;
+      }
+
+      // Date filter
+      if (dateFilter !== 'all') {
+        const receiptDate = new Date(r.date);
+        const now = new Date();
+        const diffMs = now.getTime() - receiptDate.getTime();
+        const diffDays = diffMs / (1000 * 60 * 60 * 24);
+
+        if (dateFilter === 'today' && diffDays > 1) return false;
+        if (dateFilter === '7days' && diffDays > 7) return false;
+        if (dateFilter === 'month' && diffDays > 30) return false;
+      }
+
+      return true;
+    }).sort((a, b) => {
+      if (sortBy === 'newest') return new Date(b.date).getTime() - new Date(a.date).getTime();
+      if (sortBy === 'oldest') return new Date(a.date).getTime() - new Date(b.date).getTime();
+      if (sortBy === 'highest') return b.grandTotal - a.grandTotal;
+      if (sortBy === 'lowest') return a.grandTotal - b.grandTotal;
+      return 0;
+    });
+  }, [receipts, searchTerm, statusFilter, dateFilter, sortBy]);
+
+  // Aggregate metrics of filtered items
+  const filteredTotalAmount = useMemo(() => {
+    return filteredReceipts.reduce((sum, r) => sum + r.grandTotal, 0);
+  }, [filteredReceipts]);
+
+  return (
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 text-left">
+      {/* Header & Quick Action */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Receipt History
+            </h1>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
+              {filteredReceipts.length} record{filteredReceipts.length === 1 ? '' : 's'}
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Audit, re-print, and export previous business transactions
+          </p>
+        </div>
+
+        <button
+          onClick={() => navigate('/app/receipts/new')}
+          className="px-4 py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-soft hover:shadow-premium flex items-center gap-2 transition-all self-start sm:self-auto"
+        >
+          <Plus className="w-4 h-4 text-brand-200" />
+          <span>New Smart Receipt</span>
+        </button>
+      </div>
+
+      {/* Filter and Search Bar Card */}
+      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-soft space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+          {/* Search Input (5 cols) */}
+          <div className="lg:col-span-5 relative">
+            <input
+              type="text"
+              placeholder="Search by receipt #, customer name, phone, item..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-9 pr-4 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30 bg-slate-50 focus:bg-white transition-all"
+            />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+          </div>
+
+          {/* Status Filter (3 cols) */}
+          <div className="lg:col-span-3">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full px-3 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30 font-medium bg-white"
+            >
+              <option value="All">All Payment Statuses</option>
+              <option value="Paid">Paid Only</option>
+              <option value="Pending">Pending / Unpaid</option>
+              <option value="Partially Paid">Partially Paid</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+
+          {/* Date Filter (2 cols) */}
+          <div className="lg:col-span-2">
+            <select
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value as any)}
+              className="w-full px-3 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30 font-medium bg-white"
+            >
+              <option value="all">All Dates</option>
+              <option value="today">Today</option>
+              <option value="7days">Last 7 Days</option>
+              <option value="month">Last 30 Days</option>
+            </select>
+          </div>
+
+          {/* Sort By (2 cols) */}
+          <div className="lg:col-span-2">
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="w-full px-3 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30 font-medium bg-white"
+            >
+              <option value="newest">Sort: Newest First</option>
+              <option value="oldest">Sort: Oldest First</option>
+              <option value="highest">Sort: Highest Amount</option>
+              <option value="lowest">Sort: Lowest Amount</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Aggregate Filter Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
+          <div className="text-slate-500">
+            Showing <span className="font-bold text-slate-800">{filteredReceipts.length}</span> of {receipts.length} total receipts
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-slate-500">Filtered Revenue Sum:</span>
+            <span className="font-mono font-bold text-brand-900 text-sm">
+              {currencySymbol}{filteredTotalAmount.toFixed(2)}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Receipts Table */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-soft overflow-hidden">
+        {filteredReceipts.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider border-b border-slate-200">
+                <tr>
+                  <th className="py-3.5 px-4 font-bold">Receipt #</th>
+                  <th className="py-3.5 px-4 font-bold">Date & Time</th>
+                  <th className="py-3.5 px-4 font-bold">Billed Client</th>
+                  <th className="py-3.5 px-4 font-bold">Item Count</th>
+                  <th className="py-3.5 px-4 font-bold">Payment</th>
+                  <th className="py-3.5 px-4 font-bold">Status</th>
+                  <th className="py-3.5 px-4 font-bold text-right">Amount</th>
+                  <th className="py-3.5 px-4 font-bold text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredReceipts.map((r) => (
+                  <tr key={r.id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="py-4 px-4 font-mono font-bold text-slate-900">
+                      {r.receiptNumber}
+                    </td>
+                    <td className="py-4 px-4 text-slate-600">
+                      <div>{new Date(r.date).toLocaleDateString()}</div>
+                      <div className="text-[10px] text-slate-400">
+                        {new Date(r.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </div>
+                    </td>
+                    <td className="py-4 px-4">
+                      <div className="font-bold text-slate-900">{r.customerName}</div>
+                      {r.customerPhone && (
+                        <div className="text-[10px] text-slate-400">{r.customerPhone}</div>
+                      )}
+                    </td>
+                    <td className="py-4 px-4 text-slate-600">
+                      <span className="font-medium text-slate-800">{r.items.length} items</span>
+                      <div className="text-[10px] text-slate-400 truncate max-w-[150px]">
+                        {r.items.map(i => i.name).join(', ')}
+                      </div>
+                    </td>
+                    <td className="py-4 px-4 text-slate-600 font-medium">
+                      {r.paymentMethod}
+                    </td>
+                    <td className="py-4 px-4">
+                      <button
+                        onClick={() => {
+                          const nextStatus = r.paymentStatus === 'Paid' ? 'Pending' : 'Paid';
+                          markReceiptStatus(r.id, nextStatus);
+                        }}
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition-colors ${
+                          r.paymentStatus === 'Paid' 
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' 
+                            : r.paymentStatus === 'Pending'
+                            ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                            : 'bg-blue-50 text-blue-800 border-blue-200'
+                        }`}
+                        title="Click to toggle Paid/Pending"
+                      >
+                        {r.paymentStatus}
+                      </button>
+                    </td>
+                    <td className="py-4 px-4 text-right font-mono font-bold text-slate-900 text-sm">
+                      {currencySymbol}{r.grandTotal.toFixed(2)}
+                    </td>
+                    <td className="py-4 px-4">
+                      <div className="flex items-center justify-center gap-1.5">
+                        <button
+                          onClick={() => onOpenReceipt(r.id)}
+                          className="p-1.5 text-slate-600 hover:text-brand-900 hover:bg-slate-100 rounded-lg transition-colors"
+                          title="View & Print"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => onOpenShareModal(r.id)}
+                          className="p-1.5 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors"
+                          title="Share via WhatsApp or Email"
+                        >
+                          <Share2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (confirm(`Delete receipt #${r.receiptNumber}?`)) {
+                              deleteReceipt(r.id);
+                            }
+                          }}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          title="Delete Receipt Record"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="p-12 text-center space-y-3">
+            <ReceiptIcon className="w-12 h-12 text-slate-300 mx-auto" />
+            <h4 className="text-base font-bold text-slate-800">No Receipts Match Your Filter</h4>
+            <p className="text-xs text-slate-500 max-w-sm mx-auto">
+              Try adjusting your search query, status filters, or date range to find past transactions.
+            </p>
+            <button
+              onClick={() => {
+                setSearchTerm('');
+                setStatusFilter('All');
+                setDateFilter('all');
+              }}
+              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+            >
+              Reset Filters
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,1163 @@
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import { 
+  BusinessProfile, 
+  Product, 
+  Customer, 
+  Receipt, 
+  ToastMessage, 
+  SmartSuggestion,
+  BusinessCategory,
+  UserAccount
+} from '../types';
+import { INITIAL_BUSINESS, INITIAL_CUSTOMERS, INITIAL_PRODUCTS, INITIAL_RECEIPTS, INITIAL_USERS } from '../data/initialData';
+import { DEFAULT_BRANDING_SETTINGS } from '../data/categories';
+import { 
+  initializeFirebase, 
+  getStoredFirebaseConfig, 
+  saveFirebaseConfig, 
+  clearFirebaseConfig, 
+  firestoreService, 
+  authService,
+  FirebaseConfig 
+} from '../services/firebase';
+
+export type ActiveView = 
+  | 'landing'
+  | 'dashboard'
+  | 'receipts'
+  | 'create-receipt'
+  | 'products'
+  | 'customers'
+  | 'receipt-customizer'
+  | 'analytics'
+  | 'settings';
+
+interface BusinessContextType {
+  // Navigation & View
+  currentView: ActiveView;
+  setCurrentView: (view: ActiveView) => void;
+  selectedReceiptId: string | null;
+  setSelectedReceiptId: (id: string | null) => void;
+  isRegisterModalOpen: boolean;
+  setIsRegisterModalOpen: (open: boolean) => void;
+  isQuickPreviewModalOpen: boolean;
+  setIsQuickPreviewModalOpen: (open: boolean) => void;
+
+  // Multi-User Authentication & Session Management
+  users: UserAccount[];
+  currentUser: UserAccount | null;
+  authLoading: boolean;
+  loginUser: (email: string, password?: string) => Promise<{ success: boolean; message?: string }>;
+  logoutUser: () => Promise<void>;
+  registerUserAndBusiness: (
+    userData: { fullName: string; phone: string; email: string; password?: string },
+    businessData: Omit<BusinessProfile, 'id' | 'createdAt'>
+  ) => Promise<string>;
+
+  // Firebase / Firestore Cloud Sync
+  isFirebaseConnected: boolean;
+  firebaseProjectId: string | null;
+  connectFirebase: (config: FirebaseConfig) => Promise<boolean>;
+  disconnectFirebase: () => void;
+  syncToCloud: () => Promise<{ success: boolean; count: number; error?: string }>;
+  syncFromCloud: () => Promise<boolean>;
+
+  // Multi-business Management
+  businesses: BusinessProfile[];
+  activeBusiness: BusinessProfile;
+  setActiveBusinessId: (id: string) => void;
+  registerNewBusiness: (businessData: Omit<BusinessProfile, 'id' | 'createdAt'>) => string;
+  updateBusinessProfile: (updates: Partial<BusinessProfile>) => void;
+  updateBrandingSettings: (updates: Partial<BusinessProfile['brandingSettings']>) => void;
+  switchBusiness: (id: string) => void;
+  deleteBusiness: (id: string) => void;
+  resetToSampleData: () => void;
+  clearAllData: () => void;
+
+  // Products
+  products: Product[];
+  addProduct: (product: Omit<Product, 'id' | 'businessId' | 'createdAt' | 'updatedAt'>) => Product;
+  updateProduct: (id: string, updates: Partial<Product>) => void;
+  deleteProduct: (id: string) => void;
+  adjustStock: (id: string, delta: number) => void;
+
+  // Customers
+  customers: Customer[];
+  addCustomer: (customer: Omit<Customer, 'id' | 'businessId' | 'createdAt'>) => Customer;
+  updateCustomer: (id: string, updates: Partial<Customer>) => void;
+  deleteCustomer: (id: string) => void;
+
+  // Receipts
+  receipts: Receipt[];
+  createReceipt: (receipt: Omit<Receipt, 'id' | 'businessId' | 'createdAt'>) => Receipt;
+  updateReceipt: (id: string, updates: Partial<Receipt>) => void;
+  deleteReceipt: (id: string) => void;
+  markReceiptStatus: (id: string, status: Receipt['paymentStatus'], amountPaid?: number) => void;
+
+  // Intelligent Suggestions
+  suggestions: SmartSuggestion[];
+  dismissSuggestion: (id: string) => void;
+  completedChecklistCount: number;
+  totalChecklistCount: number;
+
+  // Toasts
+  toasts: ToastMessage[];
+  addToast: (toast: Omit<ToastMessage, 'id'>) => void;
+  removeToast: (id: string) => void;
+}
+
+const BusinessContext = createContext<BusinessContextType | undefined>(undefined);
+
+const STORAGE_KEYS = {
+  USERS: 'smartbiz_users_v2',
+  CURRENT_USER_ID: 'smartbiz_current_user_id_v2',
+  BUSINESSES: 'smartbiz_businesses_v2',
+  ACTIVE_ID: 'smartbiz_active_biz_id_v2',
+  PRODUCTS: 'smartbiz_products_v2',
+  CUSTOMERS: 'smartbiz_customers_v2',
+  RECEIPTS: 'smartbiz_receipts_v2',
+  DISMISSED_SUGGESTIONS: 'smartbiz_dismissed_suggestions_v2',
+  HAS_SEEN_LANDING: 'smartbiz_seen_landing_v2',
+};
+
+export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [currentView, setCurrentView] = useState<ActiveView>('dashboard');
+  const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
+  const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
+  const [isQuickPreviewModalOpen, setIsQuickPreviewModalOpen] = useState(false);
+
+  // Auth loading state — true until Firebase Auth resolves
+  const [authLoading, setAuthLoading] = useState(true);
+
+  // Users State
+  const [users, setUsers] = useState<UserAccount[]>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.USERS);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error('Error parsing stored users', e);
+      }
+    }
+    return INITIAL_USERS;
+  });
+
+  // Current logged in user ID
+  const [currentUserId, setCurrentUserId] = useState<string | null>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.CURRENT_USER_ID);
+    return saved || null;
+  });
+
+  // Current User resolution
+  const currentUser = useMemo(() => {
+    if (!currentUserId) return null;
+    return users.find(u => u.id === currentUserId) || null;
+  }, [users, currentUserId]);
+
+  // Firebase State
+  const [isFirebaseConnected, setIsFirebaseConnected] = useState<boolean>(false);
+  const [firebaseProjectId, setFirebaseProjectId] = useState<string | null>(null);
+
+  // Businesses State
+  const [businesses, setBusinesses] = useState<BusinessProfile[]>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.BUSINESSES);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error('Error parsing stored businesses', e);
+      }
+    }
+    return [INITIAL_BUSINESS];
+  });
+
+  // Active business ID (tied to currentUser.businessId)
+  const [activeBusinessId, setActiveBusinessIdState] = useState<string>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.ACTIVE_ID);
+    if (saved && businesses.some(b => b.id === saved)) {
+      return saved;
+    }
+    return businesses[0]?.id || INITIAL_BUSINESS.id;
+  });
+
+  // Ensure active business matches current user when current user changes
+  useEffect(() => {
+    if (currentUser?.businessId && businesses.some(b => b.id === currentUser.businessId)) {
+      setActiveBusinessIdState(currentUser.businessId);
+    }
+  }, [currentUser, businesses]);
+
+  // Products
+  const [allProducts, setAllProducts] = useState<Product[]>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error('Error parsing stored products', e);
+      }
+    }
+    return INITIAL_PRODUCTS;
+  });
+
+  // Customers
+  const [allCustomers, setAllCustomers] = useState<Customer[]>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error('Error parsing stored customers', e);
+      }
+    }
+    return INITIAL_CUSTOMERS;
+  });
+
+  // Receipts
+  const [allReceipts, setAllReceipts] = useState<Receipt[]>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.RECEIPTS);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error('Error parsing stored receipts', e);
+      }
+    }
+    return INITIAL_RECEIPTS;
+  });
+
+  // Dismissed suggestions
+  const [dismissedSuggestionIds, setDismissedSuggestionIds] = useState<string[]>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.DISMISSED_SUGGESTIONS);
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  // Toasts
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  // ─────────────────────────────────────────────────────
+  // Firebase Initialization + Auth State Listener
+  // ─────────────────────────────────────────────────────
+  useEffect(() => {
+    const storedCfg = getStoredFirebaseConfig();
+    if (storedCfg) {
+      const { isConnected } = initializeFirebase(storedCfg);
+      setIsFirebaseConnected(isConnected);
+      if (isConnected) {
+        setFirebaseProjectId(storedCfg.projectId);
+      }
+    }
+
+    // Listen for Firebase Auth state changes
+    const unsubscribe = authService.onAuthChange((firebaseUser) => {
+      if (firebaseUser) {
+        // Find matching local user by firebaseUid or email
+        const matchedUser = users.find(
+          u => u.firebaseUid === firebaseUser.uid || u.email.toLowerCase() === firebaseUser.email?.toLowerCase()
+        );
+        if (matchedUser) {
+          // Update firebaseUid if not set
+          if (!matchedUser.firebaseUid) {
+            setUsers(prev => prev.map(u => 
+              u.id === matchedUser.id ? { ...u, firebaseUid: firebaseUser.uid } : u
+            ));
+          }
+          setCurrentUserId(matchedUser.id);
+        }
+        // If no local user found, user might need to register via UI
+      } else {
+        // Firebase Auth says no user — clear session
+        // But don't clear if we never had Firebase connected (allows local-only mode)
+        if (isFirebaseConnected) {
+          setCurrentUserId(null);
+        }
+      }
+      setAuthLoading(false);
+    });
+
+    // If no Firebase config, stop loading immediately
+    if (!storedCfg) {
+      setAuthLoading(false);
+    }
+
+    return () => unsubscribe();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Persist users & sessions to localStorage
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+  }, [users]);
+
+  useEffect(() => {
+    if (currentUserId) {
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER_ID, currentUserId);
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.CURRENT_USER_ID);
+    }
+  }, [currentUserId]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.BUSINESSES, JSON.stringify(businesses));
+  }, [businesses]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.ACTIVE_ID, activeBusinessId);
+  }, [activeBusinessId]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(allProducts));
+  }, [allProducts]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(allCustomers));
+  }, [allCustomers]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.RECEIPTS, JSON.stringify(allReceipts));
+  }, [allReceipts]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.DISMISSED_SUGGESTIONS, JSON.stringify(dismissedSuggestionIds));
+  }, [dismissedSuggestionIds]);
+
+  // Active business resolution: strictly the business belonging to the current user
+  const activeBusiness = useMemo(() => {
+    return businesses.find(b => b.id === activeBusinessId) || businesses[0] || INITIAL_BUSINESS;
+  }, [businesses, activeBusinessId]);
+
+  // Filtered collections: strictly isolated per business
+  const products = useMemo(() => {
+    return allProducts.filter(p => p.businessId === activeBusiness.id);
+  }, [allProducts, activeBusiness.id]);
+
+  const customers = useMemo(() => {
+    return allCustomers.filter(c => c.businessId === activeBusiness.id);
+  }, [allCustomers, activeBusiness.id]);
+
+  const receipts = useMemo(() => {
+    return allReceipts.filter(r => r.businessId === activeBusiness.id);
+  }, [allReceipts, activeBusiness.id]);
+
+  // Toast helper
+  const addToast = useCallback((toast: Omit<ToastMessage, 'id'>) => {
+    const id = 'toast-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6);
+    setToasts(prev => [...prev, { ...toast, id }]);
+    setTimeout(() => {
+      setToasts(prev => prev.filter(t => t.id !== id));
+    }, 4500);
+  }, []);
+
+  const removeToast = (id: string) => {
+    setToasts(prev => prev.filter(t => t.id !== id));
+  };
+
+  // ─────────────────────────────────────────────────────
+  // User Authentication Operations (Firebase Auth + Local)
+  // ─────────────────────────────────────────────────────
+  const loginUser = async (email: string, password?: string): Promise<{ success: boolean; message?: string }> => {
+    const trimmedEmail = email.trim().toLowerCase();
+    const pwd = password || 'password123';
+
+    // Step 1: Try Firebase Auth sign-in if connected
+    if (isFirebaseConnected) {
+      const firebaseResult = await authService.signIn(trimmedEmail, pwd);
+      if (firebaseResult.error) {
+        // If Firebase says invalid credentials, still try local fallback
+        console.warn('Firebase Auth login failed, trying local:', firebaseResult.error);
+      } else if (firebaseResult.user) {
+        // Find or create local user mapping
+        let localUser = users.find(
+          u => u.firebaseUid === firebaseResult.user!.uid || u.email.toLowerCase() === trimmedEmail
+        );
+
+        if (localUser) {
+          if (!localUser.firebaseUid) {
+            setUsers(prev => prev.map(u => 
+              u.id === localUser!.id ? { ...u, firebaseUid: firebaseResult.user!.uid } : u
+            ));
+          }
+          setCurrentUserId(localUser.id);
+          setActiveBusinessIdState(localUser.businessId);
+
+          const matchingBiz = businesses.find(b => b.id === localUser!.businessId);
+          addToast({
+            type: 'success',
+            title: `Welcome Back, ${localUser.fullName}!`,
+            message: `Logged into your workspace: ${matchingBiz?.name || 'My Business'}`
+          });
+          return { success: true };
+        }
+
+        // Firebase user exists but no local user — try to fetch from Firestore
+        const profile = await firestoreService.getUserProfile(firebaseResult.user.uid);
+        if (profile) {
+          const newLocalUser: UserAccount = {
+            id: 'user-' + Date.now(),
+            firebaseUid: firebaseResult.user.uid,
+            fullName: profile.fullName || firebaseResult.user.displayName || 'Business Owner',
+            email: trimmedEmail,
+            phone: profile.phone || '',
+            businessId: profile.businessId || '',
+            role: 'owner',
+            createdAt: new Date().toISOString()
+          };
+          setUsers(prev => [...prev, newLocalUser]);
+          setCurrentUserId(newLocalUser.id);
+          if (newLocalUser.businessId) {
+            setActiveBusinessIdState(newLocalUser.businessId);
+          }
+          addToast({
+            type: 'success',
+            title: `Welcome, ${newLocalUser.fullName}!`,
+            message: 'Your cloud workspace has been restored.'
+          });
+          return { success: true };
+        }
+      }
+    }
+
+    // Step 2: Local-only login fallback
+    const targetUser = users.find(u => u.email.toLowerCase() === trimmedEmail);
+    if (!targetUser) {
+      return { success: false, message: 'No account found with this email address. Please register first.' };
+    }
+
+    if (targetUser.password && pwd && targetUser.password !== pwd) {
+      return { success: false, message: 'Incorrect password. Please try again.' };
+    }
+
+    setCurrentUserId(targetUser.id);
+    setActiveBusinessIdState(targetUser.businessId);
+
+    const matchingBiz = businesses.find(b => b.id === targetUser.businessId);
+    addToast({
+      type: 'success',
+      title: `Welcome Back, ${targetUser.fullName}!`,
+      message: `Logged into your workspace: ${matchingBiz?.name || 'My Business'}`
+    });
+
+    return { success: true };
+  };
+
+  const logoutUser = async () => {
+    // Sign out from Firebase Auth
+    try {
+      await authService.signOut();
+    } catch (e) {
+      console.warn('Firebase sign out error (non-critical):', e);
+    }
+
+    setCurrentUserId(null);
+    addToast({
+      type: 'info',
+      title: 'Logged Out',
+      message: 'You have been safely signed out of your business workspace.'
+    });
+  };
+
+  // Register combined user + business (Isolated per owner) with Firebase Auth
+  const registerUserAndBusiness = async (
+    userData: { fullName: string; phone: string; email: string; password?: string },
+    businessData: Omit<BusinessProfile, 'id' | 'createdAt'>
+  ): Promise<string> => {
+    const newBizId = 'biz-' + Date.now();
+    const newUserId = 'user-' + Date.now();
+    const pwd = userData.password || 'password123';
+    let firebaseUid: string | undefined;
+
+    // Step 1: Create Firebase Auth account if connected
+    if (isFirebaseConnected) {
+      const authResult = await authService.signUp(userData.email, pwd, userData.fullName);
+      if (authResult.user) {
+        firebaseUid = authResult.user.uid;
+
+        // Save user profile to Firestore
+        await firestoreService.saveUserProfile(authResult.user.uid, {
+          fullName: userData.fullName,
+          email: userData.email.toLowerCase(),
+          phone: userData.phone,
+          businessId: newBizId,
+          role: 'owner',
+          createdAt: new Date().toISOString()
+        });
+      } else if (authResult.error) {
+        console.warn('Firebase Auth registration failed (continuing with local):', authResult.error);
+        addToast({
+          type: 'warning',
+          title: 'Cloud Registration Note',
+          message: authResult.error + ' — Your account is saved locally.'
+        });
+      }
+    }
+
+    const newBusiness: BusinessProfile = {
+      ...businessData,
+      id: newBizId,
+      owner: {
+        fullName: userData.fullName,
+        phone: userData.phone,
+        email: userData.email,
+        role: 'Business Owner'
+      },
+      createdAt: new Date().toISOString()
+    };
+
+    const newUser: UserAccount = {
+      id: newUserId,
+      firebaseUid,
+      fullName: userData.fullName,
+      email: userData.email.toLowerCase(),
+      phone: userData.phone,
+      password: pwd,
+      businessId: newBizId,
+      role: 'owner',
+      createdAt: new Date().toISOString()
+    };
+
+    // Add business and user
+    setBusinesses(prev => [...prev, newBusiness]);
+    setUsers(prev => [...prev, newUser]);
+    setCurrentUserId(newUserId);
+    setActiveBusinessIdState(newBizId);
+
+    // Save to Firestore if connected
+    firestoreService.saveBusiness(newBusiness);
+
+    addToast({
+      type: 'success',
+      title: 'Account & Business Created!',
+      message: `Welcome ${userData.fullName}! Your private dashboard for "${newBusiness.name}" is ready.`
+    });
+
+    return newBizId;
+  };
+
+  // Firebase connect
+  const connectFirebase = async (config: FirebaseConfig): Promise<boolean> => {
+    try {
+      const { isConnected } = initializeFirebase(config);
+      if (isConnected) {
+        saveFirebaseConfig(config);
+        setIsFirebaseConnected(true);
+        setFirebaseProjectId(config.projectId);
+        addToast({
+          type: 'success',
+          title: 'Connected to Firebase',
+          message: `Cloud Firestore & Authentication initialized for project "${config.projectId}".`
+        });
+        return true;
+      }
+      return false;
+    } catch (err) {
+      console.error(err);
+      addToast({
+        type: 'error',
+        title: 'Connection Failed',
+        message: 'Could not connect to Firebase. Check API key and Project ID.'
+      });
+      return false;
+    }
+  };
+
+  const disconnectFirebase = () => {
+    clearFirebaseConfig();
+    setIsFirebaseConnected(false);
+    setFirebaseProjectId(null);
+    addToast({
+      type: 'info',
+      title: 'Cloud Disconnected',
+      message: 'Workspace is operating in high-performance local storage mode.'
+    });
+  };
+
+  const syncToCloud = async (): Promise<{ success: boolean; count: number; error?: string }> => {
+    if (!isFirebaseConnected) {
+      return { success: false, count: 0, error: 'Firebase is not connected. Configure your credentials first.' };
+    }
+    const res = await firestoreService.syncLocalToCloud({
+      businesses,
+      products: allProducts,
+      customers: allCustomers,
+      receipts: allReceipts
+    });
+    if (res.success) {
+      addToast({
+        type: 'success',
+        title: 'Cloud Sync Complete',
+        message: `${res.count} records successfully synchronized to Cloud Firestore.`
+      });
+    } else {
+      addToast({
+        type: 'error',
+        title: 'Cloud Sync Issue',
+        message: res.error || 'Failed to sync with Firestore.'
+      });
+    }
+    return res;
+  };
+
+  const syncFromCloud = async (): Promise<boolean> => {
+    if (!isFirebaseConnected) return false;
+    const cloudData = await firestoreService.fetchAllForBusiness(activeBusiness.id);
+    if (cloudData) {
+      if (cloudData.business) {
+        setBusinesses(prev => prev.map(b => b.id === cloudData.business!.id ? cloudData.business! : b));
+      }
+      if (cloudData.products.length > 0) {
+        setAllProducts(prev => {
+          const others = prev.filter(p => p.businessId !== activeBusiness.id);
+          return [...others, ...cloudData.products];
+        });
+      }
+      if (cloudData.customers.length > 0) {
+        setAllCustomers(prev => {
+          const others = prev.filter(c => c.businessId !== activeBusiness.id);
+          return [...others, ...cloudData.customers];
+        });
+      }
+      if (cloudData.receipts.length > 0) {
+        setAllReceipts(prev => {
+          const others = prev.filter(r => r.businessId !== activeBusiness.id);
+          return [...others, ...cloudData.receipts];
+        });
+      }
+      addToast({
+        type: 'success',
+        title: 'Cloud Data Pulled',
+        message: 'Workspace refreshed from Cloud Firestore.'
+      });
+      return true;
+    }
+    return false;
+  };
+
+  // Business operations
+  const registerNewBusiness = (businessData: Omit<BusinessProfile, 'id' | 'createdAt'>): string => {
+    const newId = 'biz-' + Date.now();
+    const newBusiness: BusinessProfile = {
+      ...businessData,
+      id: newId,
+      createdAt: new Date().toISOString(),
+    };
+
+    setBusinesses(prev => [...prev, newBusiness]);
+    setActiveBusinessIdState(newId);
+    
+    // Cloud sync if available
+    firestoreService.saveBusiness(newBusiness);
+
+    addToast({
+      type: 'success',
+      title: 'Business Registered Successfully!',
+      message: `Welcome to ${newBusiness.name}. Your independent workspace is ready.`
+    });
+    return newId;
+  };
+
+  const updateBusinessProfile = (updates: Partial<BusinessProfile>) => {
+    let updatedBiz: BusinessProfile | null = null;
+    setBusinesses(prev => prev.map(biz => {
+      if (biz.id === activeBusiness.id) {
+        updatedBiz = { ...biz, ...updates };
+        return updatedBiz;
+      }
+      return biz;
+    }));
+
+    if (updatedBiz) {
+      firestoreService.saveBusiness(updatedBiz);
+    }
+
+    addToast({
+      type: 'success',
+      title: 'Profile Updated',
+      message: 'Business information was successfully saved.'
+    });
+  };
+
+  const updateBrandingSettings = (updates: Partial<BusinessProfile['brandingSettings']>) => {
+    let updatedBiz: BusinessProfile | null = null;
+    setBusinesses(prev => prev.map(biz => {
+      if (biz.id === activeBusiness.id) {
+        updatedBiz = {
+          ...biz,
+          brandingSettings: {
+            ...biz.brandingSettings,
+            ...updates
+          }
+        };
+        return updatedBiz;
+      }
+      return biz;
+    }));
+
+    if (updatedBiz) {
+      firestoreService.saveBusiness(updatedBiz);
+    }
+
+    addToast({
+      type: 'success',
+      title: 'Branding Saved',
+      message: 'Receipt styling and template preferences updated.'
+    });
+  };
+
+  const switchBusiness = (id: string) => {
+    const target = businesses.find(b => b.id === id);
+    if (target) {
+      setActiveBusinessIdState(id);
+      addToast({
+        type: 'info',
+        title: 'Workspace Switched',
+        message: `Now managing ${target.name}`
+      });
+    }
+  };
+
+  const deleteBusiness = (id: string) => {
+    if (businesses.length <= 1) {
+      addToast({
+        type: 'error',
+        title: 'Action Denied',
+        message: 'Cannot delete the only business workspace.'
+      });
+      return;
+    }
+    const remaining = businesses.filter(b => b.id !== id);
+    setBusinesses(remaining);
+    setActiveBusinessIdState(remaining[0].id);
+    addToast({
+      type: 'info',
+      title: 'Workspace Removed',
+      message: 'The selected business workspace was removed.'
+    });
+  };
+
+  const resetToSampleData = () => {
+    setBusinesses([INITIAL_BUSINESS]);
+    setUsers(INITIAL_USERS);
+    setCurrentUserId(INITIAL_USERS[0].id);
+    setActiveBusinessIdState(INITIAL_BUSINESS.id);
+    setAllProducts(INITIAL_PRODUCTS);
+    setAllCustomers(INITIAL_CUSTOMERS);
+    setAllReceipts(INITIAL_RECEIPTS);
+    setDismissedSuggestionIds([]);
+    addToast({
+      type: 'info',
+      title: 'Sample Data Restored',
+      message: 'Loaded Tanveer Developer pharmacy business data.'
+    });
+  };
+
+  const clearAllData = () => {
+    const freshBiz: BusinessProfile = {
+      id: 'biz-' + Date.now(),
+      name: 'My New Business',
+      category: 'General Store',
+      phone: '',
+      currency: 'USD',
+      currencySymbol: '$',
+      defaultTaxRate: 0,
+      owner: {
+        fullName: currentUser?.fullName || 'Business Owner',
+        phone: currentUser?.phone || '',
+        email: currentUser?.email || 'owner@example.com'
+      },
+      brandingSettings: DEFAULT_BRANDING_SETTINGS,
+      createdAt: new Date().toISOString()
+    };
+    setBusinesses([freshBiz]);
+    setActiveBusinessIdState(freshBiz.id);
+    setAllProducts([]);
+    setAllCustomers([]);
+    setAllReceipts([]);
+    setDismissedSuggestionIds([]);
+    addToast({
+      type: 'info',
+      title: 'Fresh Workspace Created',
+      message: 'All previous data cleared. Ready for your custom setup.'
+    });
+  };
+
+  // Product Operations
+  const addProduct = (productData: Omit<Product, 'id' | 'businessId' | 'createdAt' | 'updatedAt'>): Product => {
+    const newProduct: Product = {
+      ...productData,
+      id: 'prod-' + Date.now(),
+      businessId: activeBusiness.id,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    setAllProducts(prev => [newProduct, ...prev]);
+    firestoreService.saveProduct(newProduct);
+    addToast({
+      type: 'success',
+      title: 'Product Added',
+      message: `${newProduct.name} is now available in your catalog.`
+    });
+    return newProduct;
+  };
+
+  const updateProduct = (id: string, updates: Partial<Product>) => {
+    let updatedProd: Product | null = null;
+    setAllProducts(prev => prev.map(p => {
+      if (p.id === id) {
+        updatedProd = {
+          ...p,
+          ...updates,
+          updatedAt: new Date().toISOString()
+        };
+        return updatedProd;
+      }
+      return p;
+    }));
+    if (updatedProd) {
+      firestoreService.saveProduct(updatedProd);
+    }
+    addToast({
+      type: 'success',
+      title: 'Product Updated',
+      message: 'Changes saved successfully.'
+    });
+  };
+
+  const deleteProduct = (id: string) => {
+    setAllProducts(prev => prev.filter(p => p.id !== id));
+    firestoreService.deleteProduct(id);
+    addToast({
+      type: 'info',
+      title: 'Product Removed',
+      message: 'Item removed from your catalog.'
+    });
+  };
+
+  const adjustStock = (id: string, delta: number) => {
+    let updatedProd: Product | null = null;
+    setAllProducts(prev => prev.map(p => {
+      if (p.id === id) {
+        const nextStock = Math.max(0, p.stock + delta);
+        updatedProd = {
+          ...p,
+          stock: nextStock,
+          updatedAt: new Date().toISOString()
+        };
+        return updatedProd;
+      }
+      return p;
+    }));
+    if (updatedProd) {
+      firestoreService.saveProduct(updatedProd);
+    }
+  };
+
+  // Customer Operations
+  const addCustomer = (customerData: Omit<Customer, 'id' | 'businessId' | 'createdAt'>): Customer => {
+    const newCustomer: Customer = {
+      ...customerData,
+      id: 'cust-' + Date.now(),
+      businessId: activeBusiness.id,
+      createdAt: new Date().toISOString()
+    };
+    setAllCustomers(prev => [newCustomer, ...prev]);
+    firestoreService.saveCustomer(newCustomer);
+    addToast({
+      type: 'success',
+      title: 'Customer Registered',
+      message: `${newCustomer.name} added to your customer directory.`
+    });
+    return newCustomer;
+  };
+
+  const updateCustomer = (id: string, updates: Partial<Customer>) => {
+    let updatedCust: Customer | null = null;
+    setAllCustomers(prev => prev.map(c => {
+      if (c.id === id) {
+        updatedCust = { ...c, ...updates };
+        return updatedCust;
+      }
+      return c;
+    }));
+    if (updatedCust) {
+      firestoreService.saveCustomer(updatedCust);
+    }
+    addToast({
+      type: 'success',
+      title: 'Customer Updated',
+      message: 'Customer information updated successfully.'
+    });
+  };
+
+  const deleteCustomer = (id: string) => {
+    setAllCustomers(prev => prev.filter(c => c.id !== id));
+    firestoreService.deleteCustomer(id);
+    addToast({
+      type: 'info',
+      title: 'Customer Deleted',
+      message: 'Record removed from directory.'
+    });
+  };
+
+  // Receipt Operations
+  const createReceipt = (receiptData: Omit<Receipt, 'id' | 'businessId' | 'createdAt'>): Receipt => {
+    const newReceipt: Receipt = {
+      ...receiptData,
+      id: 'rec-' + Date.now(),
+      businessId: activeBusiness.id,
+      createdAt: new Date().toISOString()
+    };
+
+    // Auto deduct product stock
+    receiptData.items.forEach(item => {
+      if (item.productId) {
+        adjustStock(item.productId, -item.quantity);
+      }
+    });
+
+    // Auto increment next receipt number
+    const currentNum = activeBusiness.brandingSettings.nextReceiptNumber || 1000;
+    updateBrandingSettings({ nextReceiptNumber: currentNum + 1 });
+
+    setAllReceipts(prev => [newReceipt, ...prev]);
+    firestoreService.saveReceipt(newReceipt);
+
+    addToast({
+      type: 'success',
+      title: 'Receipt Created!',
+      message: `Receipt #${newReceipt.receiptNumber} successfully generated.`
+    });
+
+    return newReceipt;
+  };
+
+  const updateReceipt = (id: string, updates: Partial<Receipt>) => {
+    let updatedRec: Receipt | null = null;
+    setAllReceipts(prev => prev.map(r => {
+      if (r.id === id) {
+        updatedRec = { ...r, ...updates };
+        return updatedRec;
+      }
+      return r;
+    }));
+    if (updatedRec) {
+      firestoreService.saveReceipt(updatedRec);
+    }
+    addToast({
+      type: 'success',
+      title: 'Receipt Updated',
+      message: 'Receipt details updated.'
+    });
+  };
+
+  const deleteReceipt = (id: string) => {
+    setAllReceipts(prev => prev.filter(r => r.id !== id));
+    firestoreService.deleteReceipt(id);
+    addToast({
+      type: 'info',
+      title: 'Receipt Deleted',
+      message: 'Receipt record removed from history.'
+    });
+  };
+
+  const markReceiptStatus = (id: string, status: Receipt['paymentStatus'], amountPaid?: number) => {
+    let updatedRec: Receipt | null = null;
+    setAllReceipts(prev => prev.map(r => {
+      if (r.id === id) {
+        const paid = amountPaid !== undefined ? amountPaid : (status === 'Paid' ? r.grandTotal : 0);
+        updatedRec = {
+          ...r,
+          paymentStatus: status,
+          amountPaid: paid,
+          balanceDue: Math.max(0, r.grandTotal - paid)
+        };
+        return updatedRec;
+      }
+      return r;
+    }));
+    if (updatedRec) {
+      firestoreService.saveReceipt(updatedRec);
+    }
+    addToast({
+      type: 'success',
+      title: 'Payment Status Updated',
+      message: `Receipt status changed to ${status}.`
+    });
+  };
+
+  // Suggestions Engine
+  const suggestions = useMemo<SmartSuggestion[]>(() => {
+    const list: SmartSuggestion[] = [];
+
+    if (!activeBusiness.logoUrl || activeBusiness.logoUrl.trim() === '') {
+      list.push({
+        id: 'sug-logo',
+        title: 'Upload Official Business Logo',
+        description: 'Give your receipts an instant professional identity by uploading your company logo.',
+        category: 'profile',
+        actionType: 'open-profile',
+        isDismissed: dismissedSuggestionIds.includes('sug-logo'),
+        priority: 'high'
+      });
+    }
+
+    if (!activeBusiness.address || !activeBusiness.phone) {
+      list.push({
+        id: 'sug-address',
+        title: 'Complete Your Business Contact Info',
+        description: 'Include your official store address and phone number to display on receipts.',
+        category: 'profile',
+        actionType: 'open-profile',
+        isDismissed: dismissedSuggestionIds.includes('sug-address'),
+        priority: 'high'
+      });
+    }
+
+    if (products.length < 3) {
+      list.push({
+        id: 'sug-products',
+        title: 'Add at least 3 Products or Services',
+        description: 'Populate your catalog so you can rapidly generate receipts in one click.',
+        category: 'inventory',
+        actionType: 'add-product',
+        isDismissed: dismissedSuggestionIds.includes('sug-products'),
+        priority: 'high'
+      });
+    }
+
+    if (customers.length < 1) {
+      list.push({
+        id: 'sug-customers',
+        title: 'Register Your First Customer',
+        description: 'Build your client directory to track purchase histories and outstanding balances.',
+        category: 'customer',
+        actionType: 'add-customer',
+        isDismissed: dismissedSuggestionIds.includes('sug-customers'),
+        priority: 'medium'
+      });
+    }
+
+    const lowStockItems = products.filter(p => p.type === 'physical' && p.stock <= p.lowStockThreshold);
+    if (lowStockItems.length > 0) {
+      list.push({
+        id: 'sug-low-stock',
+        title: `${lowStockItems.length} Product${lowStockItems.length > 1 ? 's' : ''} Running Low on Stock`,
+        description: `Items like "${lowStockItems[0].name}" have reached the threshold. Consider restocking.`,
+        category: 'inventory',
+        actionType: 'add-product',
+        isDismissed: dismissedSuggestionIds.includes('sug-low-stock'),
+        priority: 'high'
+      });
+    }
+
+    const unpaidReceipts = receipts.filter(r => r.paymentStatus === 'Pending' || r.paymentStatus === 'Partially Paid');
+    if (unpaidReceipts.length > 0) {
+      const pendingTotal = unpaidReceipts.reduce((acc, r) => acc + r.balanceDue, 0);
+      list.push({
+        id: 'sug-pending-payments',
+        title: `${activeBusiness.currencySymbol}${pendingTotal.toFixed(2)} Pending Payment Collection`,
+        description: `You have ${unpaidReceipts.length} unpaid or partial receipt${unpaidReceipts.length > 1 ? 's' : ''} awaiting settlement.`,
+        category: 'finance',
+        actionType: 'settings',
+        isDismissed: dismissedSuggestionIds.includes('sug-pending-payments'),
+        priority: 'medium'
+      });
+    }
+
+    if (receipts.length === 0) {
+      list.push({
+        id: 'sug-first-receipt',
+        title: 'Generate Your First Smart Receipt',
+        description: 'Experience instant automated tax, discounts, and print-ready PDF export.',
+        category: 'receipt',
+        actionType: 'create-receipt',
+        isDismissed: dismissedSuggestionIds.includes('sug-first-receipt'),
+        priority: 'high'
+      });
+    }
+
+    return list;
+  }, [activeBusiness, products, customers, receipts, dismissedSuggestionIds]);
+
+  const dismissSuggestion = (id: string) => {
+    setDismissedSuggestionIds(prev => [...prev, id]);
+  };
+
+  const totalChecklistCount = 6;
+  const completedChecklistCount = useMemo(() => {
+    let count = 0;
+    if (activeBusiness.logoUrl && activeBusiness.logoUrl.trim() !== '') count++;
+    if (activeBusiness.address && activeBusiness.phone) count++;
+    if (products.length >= 3) count++;
+    if (customers.length >= 1) count++;
+    if (receipts.length >= 1) count++;
+    if (activeBusiness.taxNumber) count++;
+    return count;
+  }, [activeBusiness, products, customers, receipts]);
+
+  return (
+    <BusinessContext.Provider
+      value={{
+        currentView,
+        setCurrentView,
+        selectedReceiptId,
+        setSelectedReceiptId,
+        isRegisterModalOpen,
+        setIsRegisterModalOpen,
+        isQuickPreviewModalOpen,
+        setIsQuickPreviewModalOpen,
+        users,
+        currentUser,
+        authLoading,
+        loginUser,
+        logoutUser,
+        registerUserAndBusiness,
+        isFirebaseConnected,
+        firebaseProjectId,
+        connectFirebase,
+        disconnectFirebase,
+        syncToCloud,
+        syncFromCloud,
+        businesses,
+        activeBusiness,
+        setActiveBusinessId: setActiveBusinessIdState,
+        registerNewBusiness,
+        updateBusinessProfile,
+        updateBrandingSettings,
+        switchBusiness,
+        deleteBusiness,
+        resetToSampleData,
+        clearAllData,
+        products,
+        addProduct,
+        updateProduct,
+        deleteProduct,
+        adjustStock,
+        customers,
+        addCustomer,
+        updateCustomer,
+        deleteCustomer,
+        receipts,
+        createReceipt,
+        updateReceipt,
+        deleteReceipt,
+        markReceiptStatus,
+        suggestions,
+        dismissSuggestion,
+        completedChecklistCount,
+        totalChecklistCount,
+        toasts,
+        addToast,
+        removeToast,
+      }}
+    >
+      {children}
+    </BusinessContext.Provider>
+  );
+};
+
+export const useBusiness = () => {
+  const context = useContext(BusinessContext);
+  if (!context) {
+    throw new Error('useBusiness must be used within a BusinessProvider');
+  }
+  return context;
+};
