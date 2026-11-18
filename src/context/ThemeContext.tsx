@@ -14,17 +14,27 @@ const THEME_STORAGE_KEY = 'smartbiz_theme_v1';
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === 'dark' || saved === 'light') return saved;
-    // Check system preference
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    if (typeof window === 'undefined') {
+      return 'light';
+    }
+
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') {
+      return saved;
+    }
+
+    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
       return 'dark';
     }
+
     return 'light';
   });
 
   useEffect(() => {
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    }
+
     const root = document.documentElement;
     if (theme === 'dark') {
       root.classList.add('dark');

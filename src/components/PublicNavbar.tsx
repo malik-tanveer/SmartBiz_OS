@@ -48,9 +48,7 @@ export const PublicNavbar: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xl font-extrabold tracking-tight text-brand-900">SmartBiz OS</span>
-              <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-brand-100 text-brand-900 rounded-full border border-brand-200">
-                v2.0
-              </span>
+              <Sparkles className="w-4 h-4 text-brand-500" />
             </div>
             <p className="text-xs text-slate-500 font-medium hidden sm:block">
               Business Management & Smart Receipts

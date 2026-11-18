@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import { useBusiness } from '../context/BusinessContext';
+import { useTheme } from '../context/ThemeContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { 
-  Building2, 
-  Plus, 
-  Receipt as ReceiptIcon, 
-  Package, 
-  ChevronDown, 
-  Check, 
-  Sparkles, 
+import {
+  Building2,
+  Plus,
+  Receipt as ReceiptIcon,
+  Package,
+  ChevronDown,
+  Check,
+  Sparkles,
   ExternalLink,
   Menu,
   X,
@@ -18,7 +19,9 @@ import {
   CloudOff,
   LogOut,
   User,
-  Info
+  Info,
+  Moon,
+  Sun
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -27,16 +30,16 @@ interface NavbarProps {
   onOpenFirebaseSync: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ 
+export const Navbar: React.FC<NavbarProps> = ({
   onToggleMobileSidebar,
   onOpenSuggestions,
-  onOpenFirebaseSync 
+  onOpenFirebaseSync
 }) => {
-  const { 
-    activeBusiness, 
-    businesses, 
-    switchBusiness, 
-    setIsRegisterModalOpen, 
+  const {
+    activeBusiness,
+    businesses,
+    switchBusiness,
+    setIsRegisterModalOpen,
     suggestions,
     completedChecklistCount,
     totalChecklistCount,
@@ -45,6 +48,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     currentUser,
     logoutUser
   } = useBusiness();
+  const { theme, toggleTheme, isDark } = useTheme();
 
   const navigate = useNavigate();
   const [isBusinessMenuOpen, setIsBusinessMenuOpen] = useState(false);
@@ -76,19 +80,19 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="flex items-center gap-2.5 text-left group"
             title="View Product Brand Overview & Introduction"
           >
-            <img 
-              src="/brand-logo.jpg" 
-              alt="Logo" 
+            <img
+              src="/brand-logo.jpg"
+              alt="Logo"
               className="w-9 h-9 rounded-xl object-contain border border-slate-200 shadow-xs group-hover:scale-105 transition-transform"
             />
-            <div className="hidden sm:block">
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-sm text-brand-900 tracking-tight">SmartBiz OS</span>
-                <span className="text-[10px] px-1.5 py-0.2 bg-brand-100 text-brand-900 font-bold rounded">
-                  v2.0
-                </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xl font-extrabold tracking-tight text-brand-900">SmartBiz OS</span>
+                <Sparkles className="w-4 h-4 text-brand-500" />
               </div>
-              <p className="text-[10px] text-slate-400 font-medium leading-none">Business Management</p>
+              <p className="text-xs text-slate-500 font-medium hidden sm:block">
+                Business Management & Smart Receipts
+              </p>
             </div>
           </Link>
 
@@ -121,9 +125,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Dropdown Menu */}
             {isBusinessMenuOpen && (
               <>
-                <div 
-                  className="fixed inset-0 z-40" 
-                  onClick={() => setIsBusinessMenuOpen(false)} 
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setIsBusinessMenuOpen(false)}
                 />
                 <div className="absolute left-0 mt-2 w-72 bg-white rounded-2xl shadow-premium border border-slate-200 py-2 z-50 animate-in fade-in zoom-in-95">
                   <div className="px-3 py-2 border-b border-slate-100">
@@ -142,9 +146,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                             switchBusiness(biz.id);
                             setIsBusinessMenuOpen(false);
                           }}
-                          className={`w-full px-3 py-2 text-left flex items-center justify-between text-xs transition-colors ${
-                            isActive ? 'bg-brand-50 text-brand-900 font-bold' : 'text-slate-700 hover:bg-slate-50'
-                          }`}
+                          className={`w-full px-3 py-2 text-left flex items-center justify-between text-xs transition-colors ${isActive ? 'bg-brand-50 text-brand-900 font-bold' : 'text-slate-700 hover:bg-slate-50'
+                            }`}
                         >
                           <div className="flex items-center gap-2.5 truncate">
                             <div className="w-7 h-7 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-xs font-bold shrink-0">
@@ -183,9 +186,17 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* Right Side: Firebase Cloud Sync, Suggestions, Quick Actions, User Menu */}
+        {/* Right Side: Theme Toggle, Quick Actions, User Menu */}
         <div className="flex items-center gap-2 sm:gap-3">
-    
+          {/* Dark / Light Mode Toggle */}
+          <button
+            onClick={toggleTheme}
+            className={`p-2 rounded-xl border transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-yellow-400 hover:bg-slate-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          >
+            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+
 
           {/* Quick Add Product */}
           <Link

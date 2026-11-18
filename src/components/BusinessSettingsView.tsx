@@ -109,7 +109,7 @@ export const BusinessSettingsView: React.FC<BusinessSettingsViewProps> = ({ onOp
       customers,
       receipts,
       exportedAt: new Date().toISOString(),
-      system: 'SmartBiz OS v2.0'
+      system: 'SmartBiz OS',
     };
 
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(backupData, null, 2));
