@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useBusiness } from '../context/BusinessContext';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -43,7 +44,8 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
     products, 
     customers, 
     addCustomer, 
-    createReceipt 
+    createReceipt,
+    addToast
   } = useBusiness();
 
   const branding = activeBusiness.brandingSettings;
@@ -66,6 +68,7 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
   const [customerEmail, setCustomerEmail] = useState<string>('');
   const [customerAddress, setCustomerAddress] = useState<string>('');
   const [isQuickAddCustomerOpen, setIsQuickAddCustomerOpen] = useState(false);
+  useEscapeKey(isQuickAddCustomerOpen, () => setIsQuickAddCustomerOpen(false));
 
   // Line Items
   const [items, setItems] = useState<ReceiptItem[]>([]);
@@ -143,9 +146,17 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
 
   // Add line item from product catalog
   const handleAddProductItem = (p: Product) => {
+    if (!p.isAvailable || (p.type === 'physical' && p.stock < 1)) {
+      addToast({ type: 'error', title: 'Unavailable', message: `${p.name} is currently out of stock.` });
+      return;
+    }
     // Check if already in items
     const existingIndex = items.findIndex(it => it.productId === p.id);
     if (existingIndex >= 0) {
+      if (p.type === 'physical' && items[existingIndex].quantity >= p.stock) {
+        addToast({ type: 'error', title: 'Stock limit reached', message: `Only ${p.stock} ${p.name} available.` });
+        return;
+      }
       const updated = [...items];
       updated[existingIndex].quantity += 1;
       updated[existingIndex].total = calculateItemTotal(updated[existingIndex]);
@@ -201,6 +212,11 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
     setItems(prev => prev.map(item => {
       if (item.id === id) {
         const merged = { ...item, ...updates };
+        const linkedProduct = merged.productId ? products.find(product => product.id === merged.productId) : undefined;
+        if (linkedProduct?.type === 'physical' && merged.quantity > linkedProduct.stock) {
+          addToast({ type: 'error', title: 'Stock limit reached', message: `Only ${linkedProduct.stock} ${linkedProduct.name} available.` });
+          merged.quantity = Math.max(1, linkedProduct.stock);
+        }
         merged.total = calculateItemTotal(merged);
         return merged;
       }
@@ -261,7 +277,8 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
       const matchSearch = p.name.toLowerCase().includes(productSearch.toLowerCase()) || 
                           p.sku.toLowerCase().includes(productSearch.toLowerCase());
       const matchCat = productCategoryFilter === 'All' || p.category === productCategoryFilter;
-      return matchSearch && matchCat;
+      const inStock = p.isAvailable && (p.type !== 'physical' || p.stock > 0);
+      return matchSearch && matchCat && inStock;
     });
   }, [products, productSearch, productCategoryFilter]);
 
@@ -308,6 +325,15 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
   const handleSaveReceipt = () => {
     if (items.length === 0) {
       window.alert('Please add at least one product or service before generating the receipt.');
+      return;
+    }
+    const unavailableItem = items.find(item => {
+      if (!item.productId) return false;
+      const product = products.find(candidate => candidate.id === item.productId);
+      return !product || !product.isAvailable || (product.type === 'physical' && item.quantity > product.stock);
+    });
+    if (unavailableItem) {
+      window.alert(`Cannot complete this sale: ${unavailableItem.name} is no longer available in the requested quantity. Update the cart and try again.`);
       return;
     }
     if (!customerName.trim()) {

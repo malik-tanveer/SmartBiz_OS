@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { 
   BusinessProfile, 
   Product, 
@@ -132,6 +132,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Auth loading state
   const [authLoading, setAuthLoading] = useState(true);
+  const registrationInProgressRef = useRef(false);
 
   // Users State — start empty; demo users only load on explicit reset
   const [users, setUsers] = useState<UserAccount[]>(() => {
@@ -248,6 +249,25 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }, 4500);
   }, []);
 
+  const trackCloudWrite = (write: Promise<boolean>, label: string) => {
+    void write.then(saved => {
+      if (!saved) {
+        addToast({
+          type: 'error',
+          title: 'Cloud save failed',
+          message: `${label} is saved on this device, but could not be synced to your account. Check your connection and sync again.`
+        });
+      }
+    }).catch(error => {
+      console.error(`Cloud save failed for ${label}:`, error);
+      addToast({
+        type: 'error',
+        title: 'Cloud save failed',
+        message: `${label} is saved on this device, but could not be synced to your account.`
+      });
+    });
+  };
+
   const removeToast = (id: string) => {
     setToasts(prev => prev.filter(t => t.id !== id));
   };
@@ -265,27 +285,16 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     // Listen for Firebase Auth state changes
     const unsubscribe = authService.onAuthChange(async (firebaseUser) => {
+      if (firebaseUser && registrationInProgressRef.current) {
+        setAuthLoading(false);
+        return;
+      }
       if (firebaseUser) {
         try {
-          // Check if we already have this user locally (e.g. just registered)
-          // If so, skip re-provisioning to avoid overwriting the real business
-          const alreadyLocal = users.find(u => u.firebaseUid === firebaseUser.uid);
-          if (!alreadyLocal) {
-            await ensureUserBusinessProfile(
-              firebaseUser.uid,
-              firebaseUser.displayName || 'Business Owner',
-              firebaseUser.email || '',
-              firebaseUser.phoneNumber || ''
-            );
-          } else {
-            // Already have this user — just set them active
-            setCurrentUserId(alreadyLocal.id);
-            if (alreadyLocal.businessId) {
-              setActiveBusinessIdState(alreadyLocal.businessId);
-            }
-          }
-        } catch (e) {
-          console.error('Error restoring user session from Cloud Firestore:', e);
+          await ensureUserBusinessProfile(firebaseUser.uid, firebaseUser.displayName || 'Business Owner', firebaseUser.email || '', firebaseUser.phoneNumber || '');
+        } catch (error) {
+          console.error('Error restoring user session from Cloud Firestore:', error);
+          setCurrentUserId(null);
         }
       } else {
         setCurrentUserId(null);
@@ -295,6 +304,20 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     return () => unsubscribe();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keep this account's workspace live across devices while signed in.
+  useEffect(() => {
+    const businessId = currentUser?.businessId;
+    if (!businessId) return;
+    return firestoreService.subscribeBusinessData(businessId, {
+      onBusiness: business => {
+        if (business) setBusinesses(prev => [...prev.filter(item => item.id !== businessId), business]);
+      },
+      onProducts: cloudProducts => setAllProducts(prev => [...prev.filter(item => item.businessId !== businessId), ...cloudProducts]),
+      onCustomers: cloudCustomers => setAllCustomers(prev => [...prev.filter(item => item.businessId !== businessId), ...cloudCustomers]),
+      onReceipts: cloudReceipts => setAllReceipts(prev => [...prev.filter(item => item.businessId !== businessId), ...cloudReceipts])
+    });
+  }, [currentUser?.businessId]);
 
   // Persist to localStorage
   useEffect(() => {
@@ -361,126 +384,58 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Helper to ensure a new or returning user has their active business profile loaded from Firestore or created
   const ensureUserBusinessProfile = async (
-    firebaseUid: string, 
-    fullName: string, 
-    email: string, 
+    firebaseUid: string,
+    fullName: string,
+    email: string,
     phone: string
   ): Promise<{ userId: string; businessId: string }> => {
-    // 0. First check if we already have this user locally (from a registration that JUST happened)
-    const existingLocal = users.find(u => u.firebaseUid === firebaseUid);
-    if (existingLocal && existingLocal.businessId) {
-      // User was JUST registered in this session — don't overwrite, just ensure active
-      setCurrentUserId(existingLocal.id);
-      setActiveBusinessIdState(existingLocal.businessId);
-      return { userId: existingLocal.id, businessId: existingLocal.businessId };
-    }
-
-    // 1. Check if Firestore already has a profile for this UID
-    const existing = await firestoreService.getUserProfile(firebaseUid);
-    if (existing && existing.businessId) {
-      // Use firebaseUid as stable local user ID to avoid duplicates
-      const stableUserId = 'user-fb-' + firebaseUid;
-
-      const restoredUser: UserAccount = {
-        id: stableUserId,
-        firebaseUid,
-        fullName: existing.fullName || fullName || 'Business Owner',
-        email: (existing.email || email || '').toLowerCase(),
-        phone: existing.phone || phone || '',
-        businessId: existing.businessId,
-        role: 'owner',
-        createdAt: existing.createdAt || new Date().toISOString()
-      };
-
-      setUsers(prev => {
-        // Remove any old entries for this firebaseUid or stableUserId
-        const others = prev.filter(u => u.firebaseUid !== firebaseUid && u.id !== stableUserId);
-        return [...others, restoredUser];
-      });
-      setCurrentUserId(stableUserId);
-      setActiveBusinessIdState(existing.businessId);
-
-      // Pull real business and data from Firestore
-      const cloudData = await firestoreService.fetchAllForBusiness(existing.businessId);
-      if (cloudData && cloudData.business) {
-        setBusinesses(prev => {
-          const others = prev.filter(b => b.id !== cloudData.business!.id);
-          return [...others, cloudData.business!];
+    let existing = await firestoreService.getUserProfile(firebaseUid);
+    if (!existing?.businessId) {
+      const owned = await firestoreService.fetchAllForUser(firebaseUid);
+      if (owned?.businesses.length === 1) {
+        const recoveredBusiness = owned.businesses[0];
+        const recovered = await firestoreService.saveUserProfile(firebaseUid, {
+          fullName: recoveredBusiness.owner.fullName || fullName,
+          email: (recoveredBusiness.owner.email || email).trim().toLowerCase(),
+          phone: recoveredBusiness.owner.phone || phone,
+          businessId: recoveredBusiness.id,
+          role: 'owner',
+          createdAt: recoveredBusiness.createdAt
         });
-        setAllProducts(prev => [...prev.filter(p => p.businessId !== existing.businessId), ...cloudData.products]);
-        setAllCustomers(prev => [...prev.filter(c => c.businessId !== existing.businessId), ...cloudData.customers]);
-        setAllReceipts(prev => [...prev.filter(r => r.businessId !== existing.businessId), ...cloudData.receipts]);
+        if (recovered) existing = await firestoreService.getUserProfile(firebaseUid);
       }
-
-      return { userId: stableUserId, businessId: existing.businessId };
+    }
+    if (!existing?.businessId) {
+      throw new Error('No business is registered for this account yet. Please complete business setup first.');
     }
 
-    // 2. Brand new user (no Firestore profile) — create a placeholder business
-    //    NOTE: This is a fallback — normally registerUserAndBusiness handles the full flow.
-    const newBizId = 'biz-' + Date.now();
+    const cloudData = await firestoreService.fetchAllForBusiness(existing.businessId);
+    if (!cloudData?.business || (cloudData.business as BusinessProfile & { ownerUid?: string }).ownerUid !== firebaseUid) {
+      throw new Error('Your registered business could not be loaded for this account.');
+    }
+
     const stableUserId = 'user-fb-' + firebaseUid;
-    const businessName = fullName ? `${fullName.trim()}'s Business` : 'My Enterprise';
-
-    const newBusiness: BusinessProfile = {
-      id: newBizId,
-      name: businessName,
-      tagline: 'Professional Business Management & Smart Billing',
-      category: 'General Store',
-      currency: 'USD',
-      currencySymbol: '$',
-      defaultTaxRate: 5,
-      phone: phone || '',
-      email: email || undefined,
-      logoUrl: '',
-      owner: {
-        fullName: fullName || 'Business Owner',
-        phone: phone || '',
-        email: email || '',
-        role: 'Business Owner'
-      },
-      brandingSettings: {
-        ...DEFAULT_BRANDING_SETTINGS,
-        receiptPrefix: 'REC-',
-        defaultFooterNote: `Thank you for choosing ${businessName}!`
-      },
-      createdAt: new Date().toISOString()
-    };
-
-    const newUser: UserAccount = {
+    const restoredUser: UserAccount = {
       id: stableUserId,
       firebaseUid,
-      fullName: fullName || 'Business Owner',
-      email: email.toLowerCase(),
-      phone: phone || '',
-      businessId: newBizId,
+      fullName: existing.fullName || fullName || 'Business Owner',
+      email: (existing.email || email || '').trim().toLowerCase(),
+      phone: existing.phone || phone || '',
+      businessId: existing.businessId,
       role: 'owner',
-      createdAt: new Date().toISOString()
+      createdAt: existing.createdAt || new Date().toISOString()
     };
 
-    // Save locally
-    setBusinesses(prev => [...prev, newBusiness]);
-    setUsers(prev => {
-      const others = prev.filter(u => u.firebaseUid !== firebaseUid && u.id !== stableUserId);
-      return [...others, newUser];
-    });
+    setUsers(prev => [...prev.filter(u => u.firebaseUid !== firebaseUid && u.id !== stableUserId), restoredUser]);
+    setBusinesses(prev => [...prev.filter(b => b.id !== cloudData.business!.id), cloudData.business!]);
+    setAllProducts(prev => [...prev.filter(p => p.businessId !== existing.businessId), ...cloudData.products]);
+    setAllCustomers(prev => [...prev.filter(c => c.businessId !== existing.businessId), ...cloudData.customers]);
+    setAllReceipts(prev => [...prev.filter(r => r.businessId !== existing.businessId), ...cloudData.receipts]);
+    setActiveBusinessIdState(existing.businessId);
     setCurrentUserId(stableUserId);
-    setActiveBusinessIdState(newBizId);
 
-    // Save to Firestore
-    await firestoreService.saveUserProfile(firebaseUid, {
-      fullName: newUser.fullName,
-      email: newUser.email,
-      phone: newUser.phone,
-      businessId: newBizId,
-      role: 'owner',
-      createdAt: new Date().toISOString()
-    });
-    await firestoreService.saveBusiness({ ...newBusiness, ownerUid: firebaseUid });
-
-    return { userId: stableUserId, businessId: newBizId };
+    return { userId: stableUserId, businessId: existing.businessId };
   };
-
-  // ─────────────────────────────────────────────────────
   // Authentication Handlers (Email, Google, Phone SMS)
   // ─────────────────────────────────────────────────────
 
@@ -489,74 +444,26 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const trimmedEmail = email.trim().toLowerCase();
     const pwd = password || 'password123';
 
-    // Step 1: Firebase Auth sign-in
     const firebaseResult = await authService.signIn(trimmedEmail, pwd);
-    if (firebaseResult.user) {
-      let localUser = users.find(
-        u => u.firebaseUid === firebaseResult.user!.uid || u.email.toLowerCase() === trimmedEmail
-      );
+    if (!firebaseResult.user) {
+      return { success: false, message: firebaseResult.error || 'No account found. Please sign up first.' };
+    }
 
-      if (localUser) {
-        if (!localUser.firebaseUid) {
-          setUsers(prev => prev.map(u => 
-            u.id === localUser!.id ? { ...u, firebaseUid: firebaseResult.user!.uid } : u
-          ));
-        }
-        setCurrentUserId(localUser.id);
-        setActiveBusinessIdState(localUser.businessId);
-
-        const matchingBiz = businesses.find(b => b.id === localUser!.businessId);
-        addToast({
-          type: 'success',
-          title: `Welcome Back, ${localUser.fullName}!`,
-          message: `Logged into your workspace: ${matchingBiz?.name || 'My Business'}`
-        });
-        return { success: true };
-      }
-
-      // Check Firestore profile or create new
+    try {
       const { businessId } = await ensureUserBusinessProfile(
         firebaseResult.user.uid,
         firebaseResult.user.displayName || 'Business Owner',
         trimmedEmail,
         firebaseResult.user.phoneNumber || ''
       );
-
-      const matchingBiz = businesses.find(b => b.id === businessId);
-      addToast({
-        type: 'success',
-        title: `Welcome!`,
-        message: `Workspace ready: ${matchingBiz?.name || 'My Business'}`
-      });
+      const business = businesses.find(b => b.id === businessId);
+      addToast({ type: 'success', title: 'Welcome back!', message: `Workspace ready: ${business?.name || 'your business'}` });
       return { success: true };
+    } catch (error: any) {
+      await authService.signOut();
+      return { success: false, message: error?.message || 'Business setup is incomplete.' };
     }
-
-    // Step 2: Local fallback for sample demo accounts
-    const targetUser = users.find(u => u.email.toLowerCase() === trimmedEmail);
-    if (!targetUser) {
-      return { 
-        success: false, 
-        message: firebaseResult.error || 'No account found with this email. Please register first.' 
-      };
-    }
-
-    if (targetUser.password && pwd && targetUser.password !== pwd) {
-      return { success: false, message: 'Incorrect password. Please try again.' };
-    }
-
-    setCurrentUserId(targetUser.id);
-    setActiveBusinessIdState(targetUser.businessId);
-
-    const matchingBiz = businesses.find(b => b.id === targetUser.businessId);
-    addToast({
-      type: 'success',
-      title: `Welcome Back, ${targetUser.fullName}!`,
-      message: `Logged into your workspace: ${matchingBiz?.name || 'My Business'}`
-    });
-
-    return { success: true };
   };
-
   // 2. Google Login (Continue with Google)
   const loginWithGoogle = async (): Promise<{ success: boolean; message?: string }> => {
     const result = await authService.signInWithGoogle();
@@ -569,36 +476,19 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const displayName = user.displayName || 'Business Owner';
     const phone = user.phoneNumber || '';
 
-    // Check if user already exists
-    let localUser = users.find(u => u.firebaseUid === user.uid || (email && u.email.toLowerCase() === email.toLowerCase()));
-
-    if (localUser) {
-      if (!localUser.firebaseUid) {
-        setUsers(prev => prev.map(u => u.id === localUser!.id ? { ...u, firebaseUid: user.uid } : u));
-      }
-      setCurrentUserId(localUser.id);
-      setActiveBusinessIdState(localUser.businessId);
-
-      const matchingBiz = businesses.find(b => b.id === localUser!.businessId);
+    try {
+      const { businessId } = await ensureUserBusinessProfile(user.uid, displayName, email, phone);
+      const matchingBiz = businesses.find(b => b.id === businessId);
       addToast({
         type: 'success',
-        title: `Welcome, ${localUser.fullName}!`,
-        message: `Google Account connected to ${matchingBiz?.name || 'My Business'}`
+        title: 'Google Sign In Successful!',
+        message: `Your workspace "${matchingBiz?.name || 'your business'}" is ready.`
       });
       return { success: true };
+    } catch (error: any) {
+      await authService.signOut();
+      return { success: false, message: error?.message || 'No business setup was found for this Google account.' };
     }
-
-    // Auto-provision user & business in Firestore
-    const { businessId } = await ensureUserBusinessProfile(user.uid, displayName, email, phone);
-    const matchingBiz = businesses.find(b => b.id === businessId);
-
-    addToast({
-      type: 'success',
-      title: `Google Sign In Successful!`,
-      message: `Your new business workspace "${matchingBiz?.name || 'My Business'}" is ready!`
-    });
-
-    return { success: true };
   };
 
   // 3. Phone SMS OTP: Send Code
@@ -631,34 +521,19 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const { user } = res;
     const phone = user.phoneNumber || '';
 
-    let localUser = users.find(u => u.firebaseUid === user.uid || (phone && u.phone === phone));
-
-    if (localUser) {
-      setCurrentUserId(localUser.id);
-      setActiveBusinessIdState(localUser.businessId);
-      addToast({
-        type: 'success',
-        title: 'Phone Verified!',
-        message: `Welcome back to your business workspace!`
-      });
+    try {
+      await ensureUserBusinessProfile(
+        user.uid,
+        `User ${phone.slice(-4)}`,
+        `${phone.replace(/[^0-9]/g, '')}@smartbiz.com`,
+        phone
+      );
+      addToast({ type: 'success', title: 'Phone Verified!', message: 'Your saved business workspace is ready.' });
       return { success: true };
+    } catch (error: any) {
+      await authService.signOut();
+      return { success: false, message: error?.message || 'No business setup was found for this phone account.' };
     }
-
-    // Provision new user
-    const { businessId } = await ensureUserBusinessProfile(
-      user.uid, 
-      `User ${phone.slice(-4)}`, 
-      `${phone.replace(/[^0-9]/g, '')}@smartbiz.com`, 
-      phone
-    );
-
-    addToast({
-      type: 'success',
-      title: 'Phone Verified & Registered!',
-      message: 'Your independent business workspace is now active.'
-    });
-
-    return { success: true };
   };
 
   // 5. Logout User
@@ -681,75 +556,89 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     userData: { fullName: string; phone: string; email: string; password?: string },
     businessData: Omit<BusinessProfile, 'id' | 'createdAt'>
   ): Promise<string> => {
-    const newBizId = 'biz-' + Date.now();
-    const pwd = userData.password || 'password123';
-    let firebaseUid: string | undefined;
-    let stableUserId: string;
-
-    // Create Firebase Auth account
-    const authResult = await authService.signUp(userData.email, pwd, userData.fullName);
-    if (authResult.user) {
-      firebaseUid = authResult.user.uid;
-      stableUserId = 'user-fb-' + authResult.user.uid;
-
-      // Save user profile to Firestore FIRST (before onAuthStateChanged fires)
-      await firestoreService.saveUserProfile(authResult.user.uid, {
-        fullName: userData.fullName,
-        email: userData.email.toLowerCase(),
-        phone: userData.phone,
-        businessId: newBizId,
-        role: 'owner',
-        createdAt: new Date().toISOString()
-      });
-    } else {
-      stableUserId = 'user-' + Date.now();
+    if (!firestoreService.isReady()) {
+      throw new Error('Account services are unavailable. Please try again when Firebase is connected.');
     }
 
-    const newBusiness: BusinessProfile = {
-      ...businessData,
-      id: newBizId,
-      owner: {
+    const email = userData.email.trim().toLowerCase();
+    registrationInProgressRef.current = true;
+    try {
+      let authResult = await authService.signUp(email, userData.password || '', userData.fullName);
+      if (!authResult.user && authResult.error?.includes('already registered')) {
+        const existingLogin = await authService.signIn(email, userData.password || '');
+        if (!existingLogin.user) {
+          throw new Error(existingLogin.error || 'This email already has an account. Log in with its password to finish setup.');
+        }
+        authResult = existingLogin;
+      }
+      if (authResult.error || !authResult.user) {
+        throw new Error(authResult.error || 'Could not create your account.');
+      }
+
+      const firebaseUser = authResult.user;
+      const existingProfile = await firestoreService.getUserProfile(firebaseUser.uid);
+      let businessId = existingProfile?.businessId || 'biz-' + firebaseUser.uid;
+      if (existingProfile?.businessId) {
+        const existingBusiness = await firestoreService.fetchAllForBusiness(existingProfile.businessId);
+        if (existingBusiness?.business) {
+          throw new Error('This account already has a business workspace. Please log in instead.');
+        }
+      }
+      const userId = 'user-fb-' + firebaseUser.uid;
+      const createdAt = existingProfile?.createdAt || new Date().toISOString();
+      const business: BusinessProfile & { ownerUid: string } = {
+        ...businessData,
+        id: businessId,
+        ownerUid: firebaseUser.uid,
+        owner: { ...businessData.owner, fullName: userData.fullName, phone: userData.phone, email, role: 'Business Owner' },
+        createdAt
+      };
+
+      const profileSaved = await firestoreService.saveUserProfile(firebaseUser.uid, {
         fullName: userData.fullName,
+        email,
         phone: userData.phone,
-        email: userData.email,
-        role: 'Business Owner'
-      },
-      createdAt: new Date().toISOString()
-    };
+        businessId,
+        role: 'owner',
+        createdAt
+      });
+      if (!profileSaved) throw new Error('Could not save your account profile. Please try again.');
 
-    const newUser: UserAccount = {
-      id: stableUserId,
-      firebaseUid,
-      fullName: userData.fullName,
-      email: userData.email.toLowerCase(),
-      phone: userData.phone,
-      password: pwd,
-      businessId: newBizId,
-      role: 'owner',
-      createdAt: new Date().toISOString()
-    };
+      const businessSaved = await firestoreService.saveBusiness(business);
+      if (!businessSaved) throw new Error('Could not save your business profile. Please try again.');
 
-    // Add business and user to local state
-    setBusinesses(prev => [...prev, newBusiness]);
-    setUsers(prev => {
-      const others = prev.filter(u => u.id !== stableUserId && u.firebaseUid !== firebaseUid);
-      return [...others, newUser];
-    });
-    setCurrentUserId(stableUserId);
-    setActiveBusinessIdState(newBizId);
+      const newUser: UserAccount = {
+        id: userId,
+        firebaseUid: firebaseUser.uid,
+        fullName: userData.fullName,
+        email,
+        phone: userData.phone,
+        businessId,
+        role: 'owner',
+        createdAt
+      };
 
-    // Save business to Firestore (await to ensure it's there before next login)
-    await firestoreService.saveBusiness({ ...newBusiness, ownerUid: firebaseUid });
+      setBusinesses(prev => [...prev.filter(b => b.id !== businessId), business]);
+      setUsers(prev => [...prev.filter(u => u.firebaseUid !== firebaseUser.uid && u.id !== userId), newUser]);
+      setAllProducts(prev => prev.filter(p => p.businessId !== businessId));
+      setAllCustomers(prev => prev.filter(c => c.businessId !== businessId));
+      setAllReceipts(prev => prev.filter(r => r.businessId !== businessId));
+      setActiveBusinessIdState(businessId);
+      setCurrentUserId(userId);
 
-    addToast({
-      type: 'success',
-      title: 'Account & Business Created!',
-      message: `Welcome ${userData.fullName}! Your private dashboard for "${newBusiness.name}" is ready.`
-    });
-
-    return newBizId;
+      addToast({
+        type: 'success',
+        title: 'Account & Business Created!',
+        message: `Welcome ${userData.fullName}! Your workspace for "${business.name}" is ready.`
+      });
+      return businessId;
+    } catch (error) {
+      await authService.signOut();
+      throw error;
+    } finally {
+      registrationInProgressRef.current = false;
+    }
   };
-
   // Firebase connect
   const connectFirebase = async (config: FirebaseConfig): Promise<boolean> => {
     try {
@@ -790,10 +679,10 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const syncToCloud = async (): Promise<{ success: boolean; count: number; error?: string }> => {
     const res = await firestoreService.syncLocalToCloud({
-      businesses,
-      products: allProducts,
-      customers: allCustomers,
-      receipts: allReceipts
+      businesses: [{ ...activeBusiness, ownerUid: currentUser?.firebaseUid }],
+      products: products.map(product => ({ ...product, ownerUid: currentUser?.firebaseUid })),
+      customers: customers.map(customer => ({ ...customer, ownerUid: currentUser?.firebaseUid })),
+      receipts: receipts.map(receipt => ({ ...receipt, ownerUid: currentUser?.firebaseUid }))
     });
     if (res.success) {
       addToast({
@@ -817,24 +706,9 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (cloudData.business) {
         setBusinesses(prev => prev.map(b => b.id === cloudData.business!.id ? cloudData.business! : b));
       }
-      if (cloudData.products.length > 0) {
-        setAllProducts(prev => {
-          const others = prev.filter(p => p.businessId !== activeBusiness.id);
-          return [...others, ...cloudData.products];
-        });
-      }
-      if (cloudData.customers.length > 0) {
-        setAllCustomers(prev => {
-          const others = prev.filter(c => c.businessId !== activeBusiness.id);
-          return [...others, ...cloudData.customers];
-        });
-      }
-      if (cloudData.receipts.length > 0) {
-        setAllReceipts(prev => {
-          const others = prev.filter(r => r.businessId !== activeBusiness.id);
-          return [...others, ...cloudData.receipts];
-        });
-      }
+      setAllProducts(prev => [...prev.filter(p => p.businessId !== activeBusiness.id), ...cloudData.products]);
+      setAllCustomers(prev => [...prev.filter(c => c.businessId !== activeBusiness.id), ...cloudData.customers]);
+      setAllReceipts(prev => [...prev.filter(r => r.businessId !== activeBusiness.id), ...cloudData.receipts]);
       addToast({
         type: 'success',
         title: 'Cloud Data Pulled',
@@ -858,7 +732,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setActiveBusinessIdState(newId);
     
     // Cloud sync
-    firestoreService.saveBusiness({ ...newBusiness, ownerUid: currentUser?.firebaseUid });
+    trackCloudWrite(firestoreService.saveBusiness({ ...newBusiness, ownerUid: currentUser?.firebaseUid }), 'Business profile');
 
     addToast({
       type: 'success',
@@ -880,7 +754,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     if (updatedBiz) {
       const finalBiz = updatedBiz as BusinessProfile;
-      firestoreService.saveBusiness({ ...finalBiz, ownerUid: currentUser?.firebaseUid });
+      trackCloudWrite(firestoreService.saveBusiness({ ...finalBiz, ownerUid: currentUser?.firebaseUid }), 'Business profile');
     }
 
     addToast({
@@ -908,7 +782,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     if (updatedBiz) {
       const finalBiz = updatedBiz as BusinessProfile;
-      firestoreService.saveBusiness({ ...finalBiz, ownerUid: currentUser?.firebaseUid });
+      trackCloudWrite(firestoreService.saveBusiness({ ...finalBiz, ownerUid: currentUser?.firebaseUid }), 'Business branding');
     }
 
     addToast({
@@ -1005,7 +879,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       updatedAt: new Date().toISOString()
     };
     setAllProducts(prev => [newProduct, ...prev]);
-    firestoreService.saveProduct({ ...newProduct, ownerUid: currentUser?.firebaseUid });
+    trackCloudWrite(firestoreService.saveProduct({ ...newProduct, ownerUid: currentUser?.firebaseUid }), 'Product');
     addToast({
       type: 'success',
       title: 'Product Added',
@@ -1029,7 +903,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
     if (updatedProd) {
       const finalProd = updatedProd as Product;
-      firestoreService.saveProduct({ ...finalProd, ownerUid: currentUser?.firebaseUid });
+      trackCloudWrite(firestoreService.saveProduct({ ...finalProd, ownerUid: currentUser?.firebaseUid }), 'Product');
     }
     addToast({
       type: 'success',
@@ -1040,7 +914,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const deleteProduct = (id: string) => {
     setAllProducts(prev => prev.filter(p => p.id !== id));
-    firestoreService.deleteProduct(id);
+    trackCloudWrite(firestoreService.deleteProduct(id), 'Product deletion');
     addToast({
       type: 'info',
       title: 'Product Removed',
@@ -1064,7 +938,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
     if (updatedProd) {
       const finalProd = updatedProd as Product;
-      firestoreService.saveProduct({ ...finalProd, ownerUid: currentUser?.firebaseUid });
+      trackCloudWrite(firestoreService.saveProduct({ ...finalProd, ownerUid: currentUser?.firebaseUid }), 'Product stock update');
     }
   };
 
@@ -1077,7 +951,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       createdAt: new Date().toISOString()
     };
     setAllCustomers(prev => [newCustomer, ...prev]);
-    firestoreService.saveCustomer({ ...newCustomer, ownerUid: currentUser?.firebaseUid });
+    trackCloudWrite(firestoreService.saveCustomer({ ...newCustomer, ownerUid: currentUser?.firebaseUid }), 'Customer');
     addToast({
       type: 'success',
       title: 'Customer Registered',
@@ -1097,7 +971,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
     if (updatedCust) {
       const finalCust = updatedCust as Customer;
-      firestoreService.saveCustomer({ ...finalCust, ownerUid: currentUser?.firebaseUid });
+      trackCloudWrite(firestoreService.saveCustomer({ ...finalCust, ownerUid: currentUser?.firebaseUid }), 'Customer');
     }
     addToast({
       type: 'success',
@@ -1108,7 +982,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const deleteCustomer = (id: string) => {
     setAllCustomers(prev => prev.filter(c => c.id !== id));
-    firestoreService.deleteCustomer(id);
+    trackCloudWrite(firestoreService.deleteCustomer(id), 'Customer deletion');
     addToast({
       type: 'info',
       title: 'Customer Deleted',
@@ -1137,7 +1011,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     updateBrandingSettings({ nextReceiptNumber: currentNum + 1 });
 
     setAllReceipts(prev => [newReceipt, ...prev]);
-    firestoreService.saveReceipt({ ...newReceipt, ownerUid: currentUser?.firebaseUid });
+    trackCloudWrite(firestoreService.saveReceipt({ ...newReceipt, ownerUid: currentUser?.firebaseUid }), 'Receipt');
 
     addToast({
       type: 'success',
@@ -1159,7 +1033,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
     if (updatedRec) {
       const finalRec = updatedRec as Receipt;
-      firestoreService.saveReceipt({ ...finalRec, ownerUid: currentUser?.firebaseUid });
+      trackCloudWrite(firestoreService.saveReceipt({ ...finalRec, ownerUid: currentUser?.firebaseUid }), 'Receipt');
     }
     addToast({
       type: 'success',
@@ -1170,7 +1044,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const deleteReceipt = (id: string) => {
     setAllReceipts(prev => prev.filter(r => r.id !== id));
-    firestoreService.deleteReceipt(id);
+    trackCloudWrite(firestoreService.deleteReceipt(id), 'Receipt deletion');
     addToast({
       type: 'info',
       title: 'Receipt Deleted',
@@ -1195,7 +1069,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
     if (updatedRec) {
       const finalRec = updatedRec as Receipt;
-      firestoreService.saveReceipt({ ...finalRec, ownerUid: currentUser?.firebaseUid });
+      trackCloudWrite(firestoreService.saveReceipt({ ...finalRec, ownerUid: currentUser?.firebaseUid }), 'Receipt payment status');
     }
     addToast({
       type: 'success',

@@ -6,7 +6,8 @@ import { Sidebar } from './components/Sidebar';
 import { BrandLandingPage } from './components/BrandLandingPage';
 import { Login } from './components/Login';
 import { Signup } from './components/Signup';
-import { AboutUsView } from './components/AboutUsView';
+import { AboutUs } from './components/AboutUs';
+import { DemoWorkspace } from './components/DemoWorkspace';
 import { HelpCenterView } from './components/HelpCenterView';
 import { ContactView } from './components/ContactView';
 import { PrivacyPolicyView } from './components/PrivacyPolicyView';
@@ -192,7 +193,8 @@ const LoginRoute: React.FC = () => {
 
 // Signup Route wrapper
 const SignupRoute: React.FC = () => {
-  const { currentUser, authLoading } = useBusiness();
+  const { currentUser, authLoading, setIsRegisterModalOpen } = useBusiness();
+  const [signupCredentials, setSignupCredentials] = useState<{ email: string; password: string } | null>(null);
 
   if (!authLoading && currentUser) {
     return <Navigate to="/app" replace />;
@@ -200,8 +202,11 @@ const SignupRoute: React.FC = () => {
 
   return (
     <>
-      <Signup />
-      <BusinessRegistrationModal />
+      <Signup onContinueToBusinessSetup={(credentials) => {
+        setSignupCredentials(credentials);
+        setIsRegisterModalOpen(true);
+      }} />
+      <BusinessRegistrationModal initialCredentials={signupCredentials} />
       <ToastContainer />
     </>
   );
@@ -211,7 +216,7 @@ const SignupRoute: React.FC = () => {
 const AboutRoute: React.FC = () => {
   return (
     <>
-      <AboutUsView />
+      <AboutUs />
       <BusinessRegistrationModal />
       <ToastContainer />
     </>
@@ -265,37 +270,38 @@ const TermsRoute: React.FC = () => {
 export function App() {
   return (
     <BusinessProvider>
-      <BrowserRouter>
-        <Routes>
-          {/* Public Routes */}
-          <Route path="/register" element={<LandingRoute />} />
-          <Route path="/" element={<LandingRoute />} />
-          <Route path="/login" element={<LoginRoute />} />
-          <Route path="/signup" element={<SignupRoute />} />
-          <Route path="/about" element={<AboutRoute />} />
-          <Route path="/help" element={<HelpRoute />} />
-          <Route path="/contact" element={<ContactRoute />} />
-          <Route path="/privacy" element={<PrivacyRoute />} />
-          <Route path="/terms" element={<TermsRoute />} />
+        <BrowserRouter>
+          <Routes>
+            {/* Public Routes */}
+            <Route path="/" element={<LandingRoute />} />
+            <Route path="/register" element={<SignupRoute />} />
+            <Route path="/signup" element={<SignupRoute />} />
+            <Route path="/login" element={<LoginRoute />} />
+            <Route path="/about" element={<AboutRoute />} />
+            <Route path="/demo" element={<DemoWorkspace />} />
+            <Route path="/help" element={<HelpRoute />} />
+            <Route path="/contact" element={<ContactRoute />} />
+            <Route path="/privacy" element={<PrivacyRoute />} />
+            <Route path="/terms" element={<TermsRoute />} />
 
-          {/* Protected Application Workspace Routes */}
-          <Route element={<RequireAuth />}>
-            <Route path="/app" element={<AppLayout />}>
-              <Route index element={<DashboardRoute />} />
-              <Route path="receipts" element={<ReceiptHistoryRoute />} />
-              <Route path="receipts/new" element={<ReceiptBuilderRoute />} />
-              <Route path="receipts/:id" element={<SingleReceiptRoute />} />
-              <Route path="products" element={<ProductManager />} />
-              <Route path="customers" element={<CustomerManagerRoute />} />
-              <Route path="analytics" element={<AnalyticsView />} />
-              <Route path="settings" element={<BusinessSettingsRoute />} />
+            {/* Protected Application Workspace Routes */}
+            <Route element={<RequireAuth />}>
+              <Route path="/app" element={<AppLayout />}>
+                <Route index element={<DashboardRoute />} />
+                <Route path="receipts" element={<ReceiptHistoryRoute />} />
+                <Route path="receipts/new" element={<ReceiptBuilderRoute />} />
+                <Route path="receipts/:id" element={<SingleReceiptRoute />} />
+                <Route path="products" element={<ProductManager />} />
+                <Route path="customers" element={<CustomerManagerRoute />} />
+                <Route path="analytics" element={<AnalyticsView />} />
+                <Route path="settings" element={<BusinessSettingsRoute />} />
+              </Route>
             </Route>
-          </Route>
 
-          {/* Unknown paths get a branded not-found page */}
-          <Route path="*" element={<NotFoundView />} />
-        </Routes>
-      </BrowserRouter>
+            {/* Unknown paths get a branded not-found page */}
+            <Route path="*" element={<NotFoundView />} />
+          </Routes>
+        </BrowserRouter>
     </BusinessProvider>
   );
 }

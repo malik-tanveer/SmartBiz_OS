@@ -1,4 +1,5 @@
 import React from 'react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useBusiness } from '../context/BusinessContext';
 import { NavLink, Link } from 'react-router-dom';
 import { 
@@ -38,6 +39,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     isFirebaseConnected,
     firebaseProjectId
   } = useBusiness();
+  useEscapeKey(mobileOpen, onCloseMobile);
 
   const pendingReceiptsCount = receipts.filter(r => r.paymentStatus === 'Pending').length;
   const lowStockCount = products.filter(p => p.type === 'physical' && p.stock <= p.lowStockThreshold).length;

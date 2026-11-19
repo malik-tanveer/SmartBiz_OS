@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useBusiness } from '../context/BusinessContext';
 import { 
   X, 
@@ -21,6 +22,7 @@ export const ShareReceiptModal: React.FC<ShareReceiptModalProps> = ({
 }) => {
   const { activeBusiness, receipts, addToast } = useBusiness();
   const [copied, setCopied] = useState(false);
+  useEscapeKey(Boolean(receiptId), onClose);
 
   if (!receiptId) return null;
 

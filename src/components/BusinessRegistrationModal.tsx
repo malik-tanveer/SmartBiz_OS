@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useNavigate } from 'react-router-dom';
 import { useBusiness } from '../context/BusinessContext';
 import { BUSINESS_CATEGORIES, CURRENCY_OPTIONS, DEFAULT_BRANDING_SETTINGS } from '../data/categories';
@@ -21,8 +22,8 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 
-export const BusinessRegistrationModal: React.FC = () => {
-  const { isRegisterModalOpen, setIsRegisterModalOpen, registerUserAndBusiness } = useBusiness();
+export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email: string; password: string } | null }> = ({ initialCredentials }) => {
+  const { isRegisterModalOpen, setIsRegisterModalOpen, registerUserAndBusiness, addToast } = useBusiness();
   const navigate = useNavigate();
 
   // Multi-step progress (1: Owner Info, 2: Business Info, 3: Business Category)
@@ -51,6 +52,17 @@ export const BusinessRegistrationModal: React.FC = () => {
 
   // Validation errors
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const [formError, setFormError] = useState('');
+
+  useEffect(() => {
+    if (!initialCredentials) return;
+    setOwnerEmail(initialCredentials.email);
+    setOwnerPassword(initialCredentials.password);
+    setCurrentStep(1);
+    setErrors({});
+    setFormError('');
+  }, [initialCredentials]);
+  useEscapeKey(isRegisterModalOpen, () => setIsRegisterModalOpen(false));
 
   if (!isRegisterModalOpen) return null;
 
@@ -127,6 +139,7 @@ export const BusinessRegistrationModal: React.FC = () => {
     const categoryMetadata = BUSINESS_CATEGORIES.find(c => c.id === selectedCategory);
 
     setIsRegistering(true);
+    setFormError('');
 
     try {
       // Register independent user account & business workspace directly into Firebase Auth & Firestore
@@ -178,6 +191,9 @@ export const BusinessRegistrationModal: React.FC = () => {
       navigate('/app');
     } catch (err: any) {
       console.error('Registration submit error:', err);
+      const message = err?.message || 'Registration failed. Please try again.';
+      setFormError(message);
+      addToast({ type: 'error', title: 'Registration failed', message });
     } finally {
       setIsRegistering(false);
     }
@@ -224,6 +240,7 @@ export const BusinessRegistrationModal: React.FC = () => {
 
         {/* Modal Body */}
         <div className="p-6 md:p-8">
+          {formError && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{formError}</div>}
           {/* STEP 1: OWNER INFORMATION */}
           {currentStep === 1 && (
             <form onSubmit={handleNextFromStep1} className="space-y-4">

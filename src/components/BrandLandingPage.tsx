@@ -69,7 +69,7 @@ export const BrandLandingPage: React.FC = () => {
                 </button>
 
                 <button
-                  onClick={() => navigate('/app')}
+                  onClick={() => navigate('/demo')}
                   className="px-6 py-3.5 bg-white hover:bg-slate-50 text-slate-800 font-bold rounded-xl border border-slate-300 shadow-soft transition-all flex items-center justify-center gap-2 text-sm sm:text-base"
                 >
                   <Play className="w-4 h-4 text-brand-500" />
@@ -623,7 +623,7 @@ export const BrandLandingPage: React.FC = () => {
             <div className="mt-8 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
               <span className="text-xs text-slate-500">All templates support live editing, auto-tax, & print/PDF export</span>
               <button
-                onClick={() => navigate('/app')}
+                onClick={() => navigate('/demo')}
                 className="px-5 py-2.5 bg-brand-900 hover:bg-brand-800 text-white text-xs font-bold rounded-xl shadow-soft flex items-center gap-2"
               >
                 <span>Try In Live Workspace</span>
@@ -657,10 +657,10 @@ export const BrandLandingPage: React.FC = () => {
               <span>Register Your Business Free</span>
             </button>
             <button
-              onClick={() => navigate('/app')}
+              onClick={() => navigate('/demo')}
               className="px-8 py-3.5 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl border border-white/20 text-sm sm:text-base transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span>Explore Demo Workspace</span>
+              <span>See a Demo Workspace</span>
             </button>
           </div>
         </div>

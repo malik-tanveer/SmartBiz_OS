@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useBusiness } from '../context/BusinessContext';
 import { Customer } from '../types';
 import { 
@@ -12,7 +13,8 @@ import {
   Trash2, 
   Receipt as ReceiptIcon, 
   X,
-  Eye
+  Eye,
+  Upload
 } from 'lucide-react';
 
 interface CustomerManagerProps {
@@ -27,7 +29,8 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
     addCustomer, 
     updateCustomer, 
     deleteCustomer,
-    setCurrentView 
+    setCurrentView,
+    addToast
   } = useBusiness();
 
   const currencySymbol = activeBusiness.currencySymbol || '$';
@@ -38,6 +41,7 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
 
   // Customer Add/Edit Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
+  useEscapeKey(isModalOpen, () => setIsModalOpen(false));
   const [editingCustomerId, setEditingCustomerId] = useState<string | null>(null);
 
   // Form
@@ -143,7 +147,30 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
 
   // Viewing customer details
   const viewingCustomer = customers.find(c => c.id === viewingCustomerId);
+  useEscapeKey(Boolean(viewingCustomerId), () => setViewingCustomerId(null));
   const viewingCustomerReceipts = receipts.filter(r => r.customerId === viewingCustomerId);
+
+  const handleImportJson = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const rows = Array.isArray(parsed) ? parsed : parsed.customers;
+      if (!Array.isArray(rows)) throw new Error('JSON must contain an array of customers.');
+      const valid = rows.filter((row: any) => row && typeof row.name === 'string' && row.name.trim());
+      if (!valid.length) throw new Error('No valid customers found. Each customer needs a name.');
+      valid.forEach((row: any) => addCustomer({
+        name: row.name.trim(), phone: row.phone ? String(row.phone) : undefined,
+        email: row.email ? String(row.email) : undefined, address: row.address ? String(row.address) : undefined,
+        group: ['Regular', 'VIP', 'Wholesale', 'Corporate', 'Walk-in'].includes(row.group) ? row.group : 'Regular',
+        notes: row.notes ? String(row.notes) : undefined
+      }));
+      addToast({ type: 'success', title: 'Customers imported', message: `${valid.length} customers were added.` });
+    } catch (error: any) {
+      addToast({ type: 'error', title: 'Import failed', message: error?.message || 'Could not read this JSON file.' });
+    }
+  };
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 text-left">
@@ -163,13 +190,15 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
           </p>
         </div>
 
-        <button
-          onClick={handleOpenAddModal}
-          className="px-4 py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-soft hover:shadow-premium flex items-center gap-2 transition-all self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4 text-brand-200" />
-          <span>Add New Customer</span>
-        </button>
+        <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+          <label className="px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm rounded-xl flex items-center gap-2 cursor-pointer">
+            <Upload className="w-4 h-4" /><span>Import JSON</span>
+            <input type="file" accept="application/json,.json" className="hidden" onChange={handleImportJson} />
+          </label>
+          <button onClick={handleOpenAddModal} className="px-4 py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-soft flex items-center gap-2 self-start sm:self-auto">
+            <Plus className="w-4 h-4 text-brand-200" /><span>Add New Customer</span>
+          </button>
+        </div>
       </div>
 
       {/* Filter and Search Bar */}

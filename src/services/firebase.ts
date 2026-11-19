@@ -8,6 +8,7 @@ import {
   getDoc, 
   getDocs, 
   deleteDoc, 
+  onSnapshot,
   query, 
   where 
 } from 'firebase/firestore';
@@ -322,6 +323,21 @@ export const authService = {
 // ─────────────────────────────────────────────────────────────────────────────
 // Firestore CRUD Service
 // ─────────────────────────────────────────────────────────────────────────────
+const stripUndefined = <T,>(value: T): T => {
+  if (Array.isArray(value)) {
+    return value.filter(item => item !== undefined).map(stripUndefined) as T;
+  }
+  if (value && typeof value === 'object' && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)) {
+    const cleaned = Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .filter(([, item]) => item !== undefined)
+        .map(([key, item]) => [key, stripUndefined(item)])
+    );
+    return cleaned as T;
+  }
+  return value;
+};
+
 export const firestoreService = {
   isReady: (): boolean => {
     return Boolean(firestoreDbInstance);
@@ -329,14 +345,14 @@ export const firestoreService = {
 
   // ── User Profile ────────────────────────────────────────────────────────
   saveUserProfile: async (uid: string, data: object): Promise<boolean> => {
-    if (!firestoreDbInstance) return false;
+    if (!firestoreDbInstance) throw new Error('Firestore is not initialized.');
     try {
       const ref = doc(firestoreDbInstance, COLLECTIONS.USERS, uid);
-      await setDoc(ref, data, { merge: true });
+      await setDoc(ref, stripUndefined(data), { merge: true });
       return true;
     } catch (e) {
       console.error('Error saving user profile to Firestore', e);
-      return false;
+      throw e;
     }
   },
 
@@ -354,14 +370,14 @@ export const firestoreService = {
 
   // ── Business CRUD ───────────────────────────────────────────────────────
   saveBusiness: async (business: BusinessProfile & { ownerUid?: string }): Promise<boolean> => {
-    if (!firestoreDbInstance) return false;
+    if (!firestoreDbInstance) throw new Error('Firestore is not initialized.');
     try {
       const ref = doc(firestoreDbInstance, COLLECTIONS.BUSINESSES, business.id);
-      await setDoc(ref, business, { merge: true });
+      await setDoc(ref, stripUndefined(business), { merge: true });
       return true;
     } catch (e) {
       console.error('Error saving business to Firestore', e);
-      return false;
+      throw e;
     }
   },
 
@@ -370,7 +386,7 @@ export const firestoreService = {
     if (!firestoreDbInstance) return false;
     try {
       const ref = doc(firestoreDbInstance, COLLECTIONS.PRODUCTS, product.id);
-      await setDoc(ref, product, { merge: true });
+      await setDoc(ref, stripUndefined(product), { merge: true });
       return true;
     } catch (e) {
       console.error('Error saving product to Firestore', e);
@@ -395,7 +411,7 @@ export const firestoreService = {
     if (!firestoreDbInstance) return false;
     try {
       const ref = doc(firestoreDbInstance, COLLECTIONS.CUSTOMERS, customer.id);
-      await setDoc(ref, customer, { merge: true });
+      await setDoc(ref, stripUndefined(customer), { merge: true });
       return true;
     } catch (e) {
       console.error('Error saving customer to Firestore', e);
@@ -420,7 +436,7 @@ export const firestoreService = {
     if (!firestoreDbInstance) return false;
     try {
       const ref = doc(firestoreDbInstance, COLLECTIONS.RECEIPTS, receipt.id);
-      await setDoc(ref, receipt, { merge: true });
+      await setDoc(ref, stripUndefined(receipt), { merge: true });
       return true;
     } catch (e) {
       console.error('Error saving receipt to Firestore', e);
@@ -477,6 +493,23 @@ export const firestoreService = {
       console.error('Error pulling Firestore data', e);
       return null;
     }
+  },
+
+  subscribeBusinessData: (businessId: string, handlers: {
+    onBusiness: (business: BusinessProfile | null) => void;
+    onProducts: (products: Product[]) => void;
+    onCustomers: (customers: Customer[]) => void;
+    onReceipts: (receipts: Receipt[]) => void;
+  }): (() => void) => {
+    if (!firestoreDbInstance) return () => {};
+    const db = firestoreDbInstance;
+    const unsubscribers = [
+      onSnapshot(doc(db, COLLECTIONS.BUSINESSES, businessId), snap => handlers.onBusiness(snap.exists() ? snap.data() as BusinessProfile : null)),
+      onSnapshot(query(collection(db, COLLECTIONS.PRODUCTS), where('businessId', '==', businessId)), snap => handlers.onProducts(snap.docs.map(item => item.data() as Product))),
+      onSnapshot(query(collection(db, COLLECTIONS.CUSTOMERS), where('businessId', '==', businessId)), snap => handlers.onCustomers(snap.docs.map(item => item.data() as Customer))),
+      onSnapshot(query(collection(db, COLLECTIONS.RECEIPTS), where('businessId', '==', businessId)), snap => handlers.onReceipts(snap.docs.map(item => item.data() as Receipt)))
+    ];
+    return () => unsubscribers.forEach(unsubscribe => unsubscribe());
   },
 
   /**
@@ -537,28 +570,28 @@ export const firestoreService = {
 
   // Bulk Sync Local to Cloud
   syncLocalToCloud: async (data: {
-    businesses: BusinessProfile[];
-    products: Product[];
-    customers: Customer[];
-    receipts: Receipt[];
+    businesses: (BusinessProfile & { ownerUid?: string })[];
+    products: (Product & { ownerUid?: string })[];
+    customers: (Customer & { ownerUid?: string })[];
+    receipts: (Receipt & { ownerUid?: string })[];
   }): Promise<{ success: boolean; count: number; error?: string }> => {
     if (!firestoreDbInstance) return { success: false, count: 0, error: 'Firestore not initialized' };
     try {
       let count = 0;
       for (const b of data.businesses) {
-        await setDoc(doc(firestoreDbInstance, COLLECTIONS.BUSINESSES, b.id), b, { merge: true });
+        await setDoc(doc(firestoreDbInstance, COLLECTIONS.BUSINESSES, b.id), stripUndefined(b), { merge: true });
         count++;
       }
       for (const p of data.products) {
-        await setDoc(doc(firestoreDbInstance, COLLECTIONS.PRODUCTS, p.id), p, { merge: true });
+        await setDoc(doc(firestoreDbInstance, COLLECTIONS.PRODUCTS, p.id), stripUndefined(p), { merge: true });
         count++;
       }
       for (const c of data.customers) {
-        await setDoc(doc(firestoreDbInstance, COLLECTIONS.CUSTOMERS, c.id), c, { merge: true });
+        await setDoc(doc(firestoreDbInstance, COLLECTIONS.CUSTOMERS, c.id), stripUndefined(c), { merge: true });
         count++;
       }
       for (const r of data.receipts) {
-        await setDoc(doc(firestoreDbInstance, COLLECTIONS.RECEIPTS, r.id), r, { merge: true });
+        await setDoc(doc(firestoreDbInstance, COLLECTIONS.RECEIPTS, r.id), stripUndefined(r), { merge: true });
         count++;
       }
       return { success: true, count };

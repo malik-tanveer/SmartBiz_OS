@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useBusiness } from '../context/BusinessContext';
 import { Link, useNavigate } from 'react-router-dom';
+import { ThemeToggle } from './ThemeToggle';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import {
   Building2,
   Plus,
@@ -44,6 +46,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [isBusinessMenuOpen, setIsBusinessMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const activeSuggestions = suggestions.filter(s => !s.isDismissed);
+  useEscapeKey(isBusinessMenuOpen, () => setIsBusinessMenuOpen(false));
+  useEscapeKey(isUserMenuOpen, () => setIsUserMenuOpen(false));
 
   const handleLogout = async () => {
     setIsUserMenuOpen(false);
@@ -178,6 +182,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Right Side: Theme Toggle, Quick Actions, User Menu */}
         <div className="flex items-center gap-2 sm:gap-3">
+          <ThemeToggle />
 
           {/* Quick Add Product */}
           <Link

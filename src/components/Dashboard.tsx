@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useBusiness } from '../context/BusinessContext';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -19,6 +19,10 @@ import {
   Clock,
   Layers
 } from 'lucide-react';
+import { Bar, Line } from 'react-chartjs-2';
+import { BarElement, CategoryScale, Chart as ChartJS, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip } from 'chart.js';
+
+ChartJS.register(BarElement, CategoryScale, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip);
 
 interface DashboardProps {
   onOpenReceipt: (id: string) => void;
@@ -30,6 +34,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onOpenSuggestions 
 }) => {
   const navigate = useNavigate();
+  const [salesChartType, setSalesChartType] = useState<'line' | 'bar'>('line');
+  const [salesRange, setSalesRange] = useState(14);
   const { 
     activeBusiness, 
     receipts, 
@@ -108,23 +114,30 @@ export const Dashboard: React.FC<DashboardProps> = ({
     })).sort((a, b) => b.amount - a.amount).slice(0, 4);
   }, [receipts, products, activeBusiness]);
 
-  // Last 7 days dynamic sales data simulation for the trend SVG
+  // Aggregate actual receipt collections by date instead of showing simulated values.
   const trendData = useMemo(() => {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    // Generate realistic relative curve based on totalSales
-    const base = totalSales > 0 ? totalSales / 7 : 40;
-    return [
-      { day: 'Mon', val: Math.round(base * 0.7) },
-      { day: 'Tue', val: Math.round(base * 0.9) },
-      { day: 'Wed', val: Math.round(base * 0.8) },
-      { day: 'Thu', val: Math.round(base * 1.2) },
-      { day: 'Fri', val: Math.round(base * 1.4) },
-      { day: 'Sat', val: Math.round(base * 1.1) },
-      { day: 'Sun', val: Math.round(base * 0.9) },
-    ];
-  }, [totalSales]);
-
-  const maxTrendVal = Math.max(...trendData.map(d => d.val), 10);
+    const today = new Date();
+    return Array.from({ length: salesRange }, (_, index) => {
+      const date = new Date(today);
+      date.setHours(0, 0, 0, 0);
+      date.setDate(today.getDate() - (salesRange - 1 - index));
+      const key = date.toDateString();
+      const dayReceipts = receipts.filter(receipt => new Date(receipt.date).toDateString() === key);
+      const gross = dayReceipts.reduce((sum, receipt) => sum + receipt.grandTotal, 0);
+      const paid = dayReceipts.reduce((sum, receipt) => {
+        return sum + receipt.amountPaid;
+      }, 0);
+      return { day: date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }), gross, paid };
+    });
+  }, [receipts, salesRange]);
+  const salesChartData = {
+    labels: trendData.map(day => day.day),
+    datasets: [
+      { label: 'Gross sales', data: trendData.map(day => day.gross), borderColor: '#0b2e33', backgroundColor: salesChartType === 'line' ? 'rgba(79,124,130,.15)' : '#4f7c82', fill: salesChartType === 'line', tension: .35, borderRadius: 5 },
+      { label: 'Collected', data: trendData.map(day => day.paid), borderColor: '#14b8a6', backgroundColor: salesChartType === 'line' ? 'rgba(20,184,166,.12)' : '#14b8a6', fill: salesChartType === 'line', tension: .35, borderRadius: 5 }
+    ]
+  };
+  const salesChartOptions = { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' as const }, tooltip: { callbacks: { label: (item: any) => `${item.dataset.label}: ${currencySymbol}${Number(item.raw || 0).toFixed(2)}` } } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,.18)' } } } };
 
   // Active suggestions (not dismissed)
   const activeSuggestions = suggestions.filter(s => !s.isDismissed).slice(0, 2);
@@ -329,41 +342,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* Main Charts & Analytics Section */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Sales Trend Chart (7 cols) */}
-        <div className="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200 shadow-soft space-y-6">
-          <div className="flex items-center justify-between">
+        <div className="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200 shadow-soft space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-bold text-slate-900">Weekly Revenue Trajectory</h3>
-              <p className="text-xs text-slate-500">Daily business volume and cash flow pattern</p>
+              <h3 className="text-base font-bold text-slate-900">Sales Performance</h3>
+              <p className="text-xs text-slate-500">Actual gross sales and collected amounts</p>
             </div>
-            <span className="text-xs font-bold text-brand-900 bg-brand-50 px-2.5 py-1 rounded-lg border border-brand-200">
-              Live Calculated
-            </span>
-          </div>
-
-          {/* SVG Area Chart */}
-          <div className="h-48 w-full relative pt-4 flex flex-col justify-end">
-            <div className="grid grid-cols-7 gap-2 h-36 items-end pb-2 border-b border-slate-100">
-              {trendData.map((d, i) => {
-                const heightPercent = Math.max(15, Math.round((d.val / maxTrendVal) * 100));
-                return (
-                  <div key={i} className="flex flex-col items-center gap-1 group relative">
-                    {/* Tooltip on hover */}
-                    <div className="absolute -top-7 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900 text-white text-[10px] font-mono py-0.5 px-1.5 rounded pointer-events-none whitespace-nowrap z-10">
-                      {currencySymbol}{d.val}
-                    </div>
-
-                    <div 
-                      className="w-full bg-gradient-to-t from-brand-900 to-brand-500 rounded-t-lg transition-all duration-500 group-hover:brightness-110"
-                      style={{ height: `${heightPercent}%` }}
-                    />
-                    <span className="text-[10px] font-bold text-slate-400 font-mono mt-1">
-                      {d.day}
-                    </span>
-                  </div>
-                );
-              })}
+            <div className="flex gap-2">
+              <select aria-label="Sales chart type" value={salesChartType} onChange={event => setSalesChartType(event.target.value as 'line' | 'bar')} className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs"><option value="line">Line</option><option value="bar">Bar</option></select>
+              <select aria-label="Sales date range" value={salesRange} onChange={event => setSalesRange(Number(event.target.value))} className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs"><option value={7}>7 days</option><option value={14}>14 days</option><option value={30}>30 days</option><option value={90}>90 days</option></select>
             </div>
           </div>
+
+          <div className="h-56">{salesChartType === 'line' ? <Line data={salesChartData} options={salesChartOptions} /> : <Bar data={salesChartData} options={salesChartOptions} />}</div>
+          {!receipts.length && <p className="text-center text-xs text-slate-500">Create receipts to populate your sales chart.</p>}
 
           <div className="grid grid-cols-3 gap-4 pt-2 border-t border-slate-100 text-center text-xs">
             <div>

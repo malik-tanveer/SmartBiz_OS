@@ -18,7 +18,7 @@ import {
   Check,
 } from 'lucide-react';
 
-export const AboutUsView: React.FC = () => {
+export const AboutUs: React.FC = () => {
   const { setIsRegisterModalOpen } = useBusiness();
 
   const techStack = [
@@ -115,6 +115,9 @@ export const AboutUsView: React.FC = () => {
               <span>Create Your Own Business Workspace</span>
               <ArrowRight className="w-4 h-4" />
             </button>
+            <Link to="/demo" className="px-7 py-3.5 bg-white hover:bg-slate-50 text-brand-900 font-bold rounded-xl border border-slate-300 shadow-soft transition-all flex items-center gap-2 text-sm">
+              <span>See a Demo</span><ArrowRight className="w-4 h-4" />
+            </Link>
 
           </div>
         </div>

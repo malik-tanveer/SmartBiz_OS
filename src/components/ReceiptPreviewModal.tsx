@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useBusiness } from '../context/BusinessContext';
 import { ReceiptRenderer } from './ReceiptTemplates/ReceiptRenderer';
 import { ReceiptTemplateType } from '../types';
@@ -39,6 +40,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
   const [overrideTemplate, setOverrideTemplate] = useState<ReceiptTemplateType | undefined>(undefined);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const printAreaRef = useRef<HTMLDivElement>(null);
+  useEscapeKey(Boolean(receiptId), onClose);
 
   if (!receiptId) return null;
 

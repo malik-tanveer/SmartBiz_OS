@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useBusiness } from '../context/BusinessContext';
 import { Product, ProductType } from '../types';
 import { 
@@ -25,7 +26,8 @@ export const ProductManager: React.FC = () => {
     addProduct, 
     updateProduct, 
     deleteProduct, 
-    adjustStock 
+    adjustStock,
+    addToast
   } = useBusiness();
 
   const currencySymbol = activeBusiness.currencySymbol || '$';
@@ -37,6 +39,7 @@ export const ProductManager: React.FC = () => {
 
   // Modal State (Add or Edit)
   const [isModalOpen, setIsModalOpen] = useState(false);
+  useEscapeKey(isModalOpen, () => setIsModalOpen(false));
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
 
   // Form Fields
@@ -192,6 +195,30 @@ export const ProductManager: React.FC = () => {
     return { totalStockItems, totalValuation, lowCount };
   }, [products]);
 
+  const handleImportJson = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const rows = Array.isArray(parsed) ? parsed : parsed.products;
+      if (!Array.isArray(rows)) throw new Error('JSON must contain an array of products.');
+      const valid = rows.filter((row: any) => row && typeof row.name === 'string' && Number.isFinite(Number(row.price)));
+      if (!valid.length) throw new Error('No valid products found. Each product needs a name and numeric price.');
+      valid.forEach((row: any) => addProduct({
+        name: row.name.trim(), sku: String(row.sku || `SKU-${Date.now()}`), category: String(row.category || 'General'),
+        type: ['physical', 'service', 'digital'].includes(row.type) ? row.type : 'physical',
+        description: row.description ? String(row.description) : undefined, price: Number(row.price),
+        costPrice: Number(row.costPrice || 0), taxRate: Number(row.taxRate || 0), stock: Number(row.stock || 0),
+        lowStockThreshold: Number(row.lowStockThreshold || 5), isAvailable: row.isAvailable !== false,
+        imageUrl: row.imageUrl ? String(row.imageUrl) : undefined, unit: String(row.unit || 'pcs')
+      }));
+      addToast({ type: 'success', title: 'Products imported', message: `${valid.length} products were added.` });
+    } catch (error: any) {
+      addToast({ type: 'error', title: 'Import failed', message: error?.message || 'Could not read this JSON file.' });
+    }
+  };
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 text-left">
       {/* Top Header & Actions */}
@@ -210,13 +237,15 @@ export const ProductManager: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={handleOpenAddModal}
-          className="px-4 py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-soft hover:shadow-premium flex items-center gap-2 transition-all self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4 text-brand-200" />
-          <span>Add New Product / Service</span>
-        </button>
+        <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+          <label className="px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm rounded-xl flex items-center gap-2 cursor-pointer">
+            <Upload className="w-4 h-4" /><span>Import JSON</span>
+            <input type="file" accept="application/json,.json" className="hidden" onChange={handleImportJson} />
+          </label>
+          <button onClick={handleOpenAddModal} className="px-4 py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-soft flex items-center gap-2">
+            <Plus className="w-4 h-4 text-brand-200" /><span>Add New Product / Service</span>
+          </button>
+        </div>
       </div>
 
       {/* Metrics Highlights Bar */}

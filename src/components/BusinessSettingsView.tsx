@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useBusiness } from '../context/BusinessContext';
 import { BUSINESS_CATEGORIES, CURRENCY_OPTIONS } from '../data/categories';
 import { BusinessCategory } from '../types';
@@ -57,6 +57,26 @@ export const BusinessSettingsView: React.FC<BusinessSettingsViewProps> = ({ onOp
   const [ownerPhone, setOwnerPhone] = useState(activeBusiness.owner.phone);
   const [ownerEmail, setOwnerEmail] = useState(activeBusiness.owner.email);
   const [ownerRole, setOwnerRole] = useState(activeBusiness.owner.role || 'Business Owner');
+
+  useEffect(() => {
+    setName(activeBusiness.name);
+    setTagline(activeBusiness.tagline || '');
+    setCategory(activeBusiness.category);
+    setCustomCategory(activeBusiness.customCategory || '');
+    setPhone(activeBusiness.phone);
+    setEmail(activeBusiness.email || '');
+    setAddress(activeBusiness.address || '');
+    setCity(activeBusiness.city || '');
+    setCountry(activeBusiness.country || '');
+    setTaxNumber(activeBusiness.taxNumber || '');
+    setLogoUrl(activeBusiness.logoUrl || '/brand-logo.jpg');
+    setCurrency(activeBusiness.currency);
+    setDefaultTaxRate(activeBusiness.defaultTaxRate);
+    setOwnerName(activeBusiness.owner.fullName);
+    setOwnerPhone(activeBusiness.owner.phone);
+    setOwnerEmail(activeBusiness.owner.email);
+    setOwnerRole(activeBusiness.owner.role || 'Business Owner');
+  }, [activeBusiness]);
 
   // Handle Logo Upload
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
