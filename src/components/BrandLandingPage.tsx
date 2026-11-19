@@ -89,7 +89,7 @@ export const BrandLandingPage: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-4 h-4 text-brand-500 shrink-0" />
-                  <span>100% Private Workspace</span>
+                  <span>Encrypted Firestore Sync</span>
                 </div>
               </div>
             </div>

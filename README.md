@@ -1,66 +1,73 @@
 # SmartBiz OS
 
-SmartBiz OS is a responsive business workspace for products and inventory, customers, receipts, and sales analytics. It is a React + TypeScript single-page app backed by Firebase Authentication and Cloud Firestore.
+SmartBiz OS is a responsive business workspace for managing products and stock, customers, receipts, and sales analytics. It is a React + TypeScript single-page application. Firebase Authentication handles sign-in, and Cloud Firestore stores and synchronizes workspace records when Firebase is configured.
 
 ## Contents
 
 - [Features](#features)
 - [Requirements](#requirements)
-- [Local setup](#local-setup)
+- [Run locally](#run-locally)
 - [Firebase setup](#firebase-setup)
-- [Using the app](#using-the-app)
-- [Importing JSON](#importing-json)
-- [Data and privacy](#data-and-privacy)
+- [Create an account and sign in](#create-an-account-and-sign-in)
+- [Use the workspace](#use-the-workspace)
+- [Import products and customers](#import-products-and-customers)
+- [Where your data is stored and how it is protected](#where-your-data-is-stored-and-how-it-is-protected)
 - [Build and deploy](#build-and-deploy)
 - [Troubleshooting](#troubleshooting)
 
 ## Features
 
-- Email/password signup with a guided business profile setup, login, and logout.
-- Business-specific product catalog, stock updates, customer directory, receipts, and receipt history.
-- Receipt printing, PDF export, and sharing options.
-- Sales analytics with Chart.js line, bar, and doughnut charts; the sales chart supports 7, 14, 30, and 90 day ranges.
-- Dashboard sales charts, low-stock indicators, outstanding balance reminders, and quick actions.
-- Cross-device Firestore updates for the signed-in business when connected.
-- Product and customer import from JSON files.
-- Public Home, About, Help, Contact, Privacy, Terms, and read-only `/demo` pages.
-- Light and dark themes. The selected theme is remembered in the browser.
-- Escape closes the topmost open dialog, menu, or drawer.
+- Email and password signup, login, and logout.
+- A business profile created during signup and linked to the signed-in account.
+- Product and service catalog, physical stock adjustments, customers, receipts, and receipt history.
+- Receipt templates, printing, PDF download, and sharing.
+- Dashboard and Chart.js sales, payment, customer, and product analytics.
+- Product and customer JSON import, plus business data JSON export from Settings.
+- Firestore real-time updates and cross-device access for data that has reached the cloud.
+- A pending-sync queue with automatic retry, manual retry, and online/sync status in the workspace sidebar.
+- Responsive desktop tables and mobile cards for products, customers, and receipts.
+- Public Home, About, Help, Contact, Privacy, and Terms pages.
+- Interactive `/demo` workspace with Sofotonic sample data. Demo edits are temporary and are not written to the business database.
+- Light and dark themes; Escape closes the topmost supported dialog or drawer.
 
 ## Requirements
 
 - Node.js 20 or newer (Node.js 22 LTS recommended).
 - npm.
-- A Firebase project for Authentication and Cloud Firestore features.
-- Firebase CLI only if you plan to deploy Hosting.
+- A Firebase project with a registered Web app, Email/Password Authentication, and Cloud Firestore.
+- Firebase CLI only if deploying to Firebase Hosting.
 
-## Local setup
+## Run locally
 
-```bash
+Install dependencies and create your local environment file:
+
+```powershell
 npm install
 Copy-Item .env.example .env
 ```
 
-Fill `.env` with your Firebase **Web app** configuration (see [Firebase setup](#firebase-setup)), then run:
+On macOS or Linux, use `cp .env.example .env` instead of `Copy-Item`.
+
+Fill `.env` with the Firebase Web app configuration described in [Firebase setup](#firebase-setup), then start Vite:
 
 ```bash
 npm run dev
 ```
 
-Vite prints the local development URL, usually `http://localhost:5173`.
+Open the local URL printed by Vite, usually `http://localhost:5173`.
 
-Check TypeScript and create a production build with:
+Create a production build with:
 
 ```bash
 npm run build
 ```
 
-The output is written to `dist/`.
+The build is written to `dist/`. To preview that build locally, run `npm run preview`.
 
 ## Firebase setup
 
-1. Create or select a Firebase project and register a **Web app** in Project settings.
-2. Copy its Web app configuration into `.env`, using the variable names in `.env.example`:
+1. Create or select a project in the [Firebase Console](https://console.firebase.google.com/) and register a **Web app** in Project settings.
+2. Copy the Web app configuration into `.env`, using the names in `.env.example`:
 
    ```dotenv
    VITE_FIREBASE_API_KEY=your-web-api-key
@@ -72,47 +79,47 @@ The output is written to `dist/`.
    VITE_FIREBASE_MEASUREMENT_ID=your-measurement-id
    ```
 
-3. In Firebase Authentication, enable Email/Password. Enable Google or Phone providers only if you want those sign-in methods.
-4. Create a Cloud Firestore database and configure rules that restrict each user's reads and writes to their own business records.
-5. Add your local and production website domains to Firebase Authentication's authorized domains.
+   Use values from your own Firebase Web app. Restart the Vite dev server after changing `.env`.
+3. In **Firebase Console → Authentication → Sign-in method**, enable **Email/Password**. Other providers are only needed if you enable their corresponding login flows.
+4. Create a Cloud Firestore database.
+5. Configure and test Firestore Security Rules so each signed-in user can access only the documents for their own account/business. This repository does not include a deployable Firestore rules file; the rules in your Firebase project control access. Never use `allow read, write: if true` on a live database.
+6. Add the local and deployed website hostnames to **Authentication → Settings → Authorized domains**.
 
-The app also supports setting Firebase configuration from its Settings page. Local configuration is stored in that browser only.
+The Firebase Web config is public client configuration, not an admin secret. `VITE_*` values are embedded in the browser build. Do not put service-account JSON, Admin SDK credentials, or private server keys in `.env` or frontend code. Restrict the Web API key to the APIs and website referrers you need, and rely on Authentication plus Firestore Security Rules for access control.
 
-### Firebase keys and security
+## Create an account and sign in
 
-`.env` and `.env.*` are ignored by Git; `.env.example` is a placeholder template. Never add a Firebase Admin SDK private key, service account JSON, or other server secret to this frontend project.
+1. Open `/signup` and enter an email plus a password of at least 6 characters.
+2. Choose **Continue to Business Setup**. This opens the business registration steps; the account and business are created when the final setup is submitted.
+3. Enter the owner's name and phone, business name and contact details, then choose the business category and currency.
+4. Select **Launch My Business Workspace** and wait for the account and business save to finish. Errors appear in the setup dialog so you can correct the issue or retry.
+5. Later, open `/login` and use the same email and password. The workspace associated with that Firebase account will load.
+6. Select **Log Out** from the workspace account menu when finished.
 
-Vite's `VITE_*` values are included in the browser build, so putting a Firebase Web API key in `.env` keeps it out of source control but does **not** make it secret from website visitors. Restrict the Web API key to the required APIs and allowed website referrers. Firestore Security Rules and Authentication must enforce data access. Do not use `allow read, write: if true` on a live database: that grants public access to the database.
+If Firebase reports that an email is already registered, sign in with that account. If account creation succeeded but business setup did not complete, continue setup using the same credentials. A Firebase config is required for signup and login; without it, the app cannot create or authenticate cloud accounts.
 
-## Using the app
+## Use the workspace
 
-### Signup and login
+- `/app` — dashboard with sales totals, stock alerts, recent activity, and charts.
+- `/app/products` — add/edit products and services, search/filter the catalog, adjust physical stock, or import JSON.
+- `/app/customers` — manage customer contact details, groups, purchase history, and JSON imports.
+- `/app/receipts/new` — create a receipt. Physical products must be available and have enough stock; receipt creation deducts stock for linked products.
+- `/app/receipts` — search and filter receipt history, change payment status, preview, share, or delete receipts.
+- `/app/analytics` — inspect sales trends, payment mix, product performance, and customer activity. Switch between line/bar charts and date ranges.
+- `/app/settings` — edit the business profile, branding, currency, and tax defaults; export a JSON backup.
+- `/demo` — explore the Sofotonic sample workspace. Changes are session-only and are not saved to the account or cloud.
 
-1. Open `/signup`, enter an email and password, then continue to business setup.
-2. Enter owner details and business information, then launch the workspace.
-3. Later, log in with the same email and password. The app loads the business associated with that Firebase account.
-4. If a signup created the Firebase Auth account but business setup did not finish, retry setup with the same email and password to resume it.
+The workspace sidebar shows cloud status. When a cloud save is pending, the app queues it in this browser, retries automatically when possible, and offers a **Retry** action. Keep the source browser profile until pending changes show as synced; pending changes on one device are not yet available on another device.
 
-### Workspace pages
+Use the navbar theme control to switch Light/Dark mode. Use the business switcher if the signed-in account has multiple businesses.
 
-- `/app`: sales and operational dashboard.
-- `/app/products`: add, edit, search, adjust stock, and import products.
-- `/app/customers`: manage customer details and import customers.
-- `/app/receipts/new`: create a receipt. Unavailable or out-of-stock physical products cannot be sold; service and digital items are not limited by physical stock.
-- `/app/receipts`: browse and manage receipt history.
-- `/app/analytics`: inspect sales, payments, products, and customer charts.
-- `/app/settings`: edit the business profile, branding, currency, and tax defaults.
-- `/demo`: read-only sample Software Company workspace. Demo data is not connected to a user's account.
+## Import products and customers
 
-Use the business switcher in the workspace navbar to change between available business workspaces. Use the theme toggle in the navbar to switch Light/Dark mode.
-
-## Importing JSON
-
-Choose **Import JSON** on the Products or Customers page. A file can contain an array directly or an object with the relevant array property. The importer assigns IDs and business IDs; do not include those fields in the file.
+On the Products or Customers page, choose **Import JSON**. A file may contain an array directly or an object with a `products` or `customers` array. IDs and business IDs are generated by the app; do not include them in imported rows.
 
 ### Products
 
-Required: `name` and numeric `price`. Supported optional values include `sku`, `category`, `type` (`physical`, `service`, or `digital`), `description`, `costPrice`, `taxRate`, `stock`, `lowStockThreshold`, `isAvailable`, `imageUrl`, and `unit`.
+Required fields: `name` and numeric `price`. Supported optional fields include `sku`, `category`, `type` (`physical`, `service`, or `digital`), `description`, `costPrice`, `taxRate`, `stock`, `lowStockThreshold`, `isAvailable`, `imageUrl`, and `unit`.
 
 ```json
 [
@@ -133,25 +140,35 @@ Required: `name` and numeric `price`. Supported optional values include `sku`, `
 
 ### Customers
 
-Required: `name`. Supported optional values include `phone`, `email`, `address`, `group` (`Regular`, `VIP`, `Wholesale`, `Corporate`, or `Walk-in`), and `notes`.
+Required field: `name`. Supported optional fields include `phone`, `email`, `address`, `group` (`Regular`, `VIP`, `Wholesale`, `Corporate`, or `Walk-in`), and `notes`.
 
 ```json
 {
   "customers": [
-    { "name": "Ayesha Khan", "phone": "+923001234567", "email": "ayesha@example.com", "group": "Regular" }
+    {
+      "name": "Ayesha Khan",
+      "phone": "+923001234567",
+      "email": "ayesha@example.com",
+      "group": "Regular"
+    }
   ]
 }
 ```
 
-Rows without required fields are skipped. An invalid JSON file or a file with no valid rows shows an import error.
+Rows missing required fields are skipped. Invalid JSON or a file with no valid rows shows an import error.
 
-## Data and privacy
+## Where your data is stored and how it is protected
 
-The workspace caches business records in browser local storage for local persistence. When Firebase is configured and the user is signed in, the app also saves records to Firestore and listens for updates to the current business. A cloud-save error is reported in the app; a browser-local copy does not itself guarantee that a record reached Firestore.
-
-The Firestore data model uses `users/{uid}` for account profiles and collections for `businesses`, `products`, `customers`, and `receipts`. Business-owned records carry a business ID and owner UID. Configure and test rules in Firebase for your actual schema before using real customer or financial data.
+- **Firebase Authentication** handles account sign-in credentials. The app stores account profile details separately from passwords; it does not write the raw password into business documents.
+- **Cloud Firestore** is the cloud database for user profiles and business, product, customer, and receipt records. Firebase documents that data is encrypted in transit and that Cloud Firestore encrypts stored data at rest. This is infrastructure encryption; SmartBiz OS does not add end-to-end/client-side encryption before writing records to Firestore. See [Firebase privacy and security](https://firebase.google.com/support/privacy/) and [Firestore server-side encryption](https://firebase.google.com/docs/firestore/enterprise/server-side-encryption).
+- **Browser local storage** keeps a local copy of workspace data and pending sync writes. This copy is not separately encrypted by the app. Protect access to your device and browser profile, especially on shared computers.
+- **Firestore access depends on your deployed Security Rules.** Firebase encryption does not replace access rules. Check the rules in your own project before storing real customer or financial records.
+- **Cross-device use:** sign in on the other device with the same Firebase account, use the same configured Firebase project, and connect to the internet. Firestore-backed updates then load through the app's live subscription. Unsynced changes remain on the original browser until they successfully sync.
+- **Demo data** is isolated from the signed-in business and is not saved to Firestore or local business storage.
 
 ## Build and deploy
+
+The included `firebase.json` configures Firebase Hosting to publish `dist/` and rewrite app routes to `index.html`.
 
 ```bash
 npm run build
@@ -160,12 +177,13 @@ firebase use <your-project-id>
 firebase deploy --only hosting
 ```
 
-The repository's `firebase.json` publishes `dist/` and rewrites routes to `index.html` for client-side routing. Set the production `VITE_FIREBASE_*` variables in the environment used to build the site, then build and deploy. Do not commit `.env`.
+Set production `VITE_FIREBASE_*` variables in the environment that runs the production build, then rebuild and deploy. A local `.env` is ignored by Git and is not sent when you push code to GitHub. Pushing to GitHub alone does not deploy a new Firebase Hosting build unless you separately configure a deployment workflow. Never commit `.env`.
 
 ## Troubleshooting
 
-- **Firebase Auth is not initialized:** check that `.env` has the API key, project ID, and app ID, then restart Vite.
-- **Firestore permission error:** review Firestore Rules and confirm the signed-in user has access to their own documents.
-- **Signup says the email already exists:** log in with that account or resume incomplete business setup with the same credentials.
-- **Cloud changes do not appear on another device:** confirm both devices are online, signed into the same Firebase account, and using the same Firebase project.
-- **JSON import rejects rows:** check the required fields and JSON examples above.
+- **“Account services are unavailable” / Firebase not initialized:** check that `.env` contains the Firebase API key, project ID, and Web app ID; restart Vite. For a deployed site, set the `VITE_FIREBASE_*` variables in the build environment and rebuild/deploy.
+- **Email/password signup fails:** enable Email/Password under Firebase Authentication and check the authorized domain.
+- **Firestore permission error:** review the rules deployed in your Firebase project and make sure they allow the signed-in account's intended operations. Do not open the database to public reads/writes to work around permission errors.
+- **Changes are waiting to sync:** reconnect the device, keep the same browser profile open, and use the sidebar's **Retry** button if needed. Confirm the status changes to “All changes synced.”
+- **Records do not appear on another device:** confirm both devices use the same Firebase project and same signed-in account, that the source device's pending writes are synced, and that both devices are online.
+- **JSON import fails or skips records:** validate JSON syntax and required fields using the examples above.

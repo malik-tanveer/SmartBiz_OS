@@ -1,6 +1,23 @@
 import React, { useState, useMemo } from 'react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useBusiness } from '../context/BusinessContext';
+
+const formatLocalDateInput = (value: Date) => {
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, '0');
+  const day = String(value.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const formatLocalTimeInput = (value: Date) =>
+  `${String(value.getHours()).padStart(2, '0')}:${String(value.getMinutes()).padStart(2, '0')}`;
+
+const toLocalDateTimeIso = (dateValue: string, timeValue: string) => {
+  if (!dateValue) return new Date().toISOString();
+  const [year, month, day] = dateValue.split('-').map(Number);
+  const [hours = 0, minutes = 0] = (timeValue || '00:00').split(':').map(Number);
+  return new Date(year, month - 1, day, hours, minutes).toISOString();
+};
 import { useNavigate } from 'react-router-dom';
 import { 
   Customer, 
@@ -59,7 +76,8 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
     return `${prefix}${num}`;
   });
 
-  const [date, setDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState<string>(() => formatLocalDateInput(new Date()));
+  const [issueTime, setIssueTime] = useState<string>(() => formatLocalTimeInput(new Date()));
   const [dueDate, setDueDate] = useState<string>('');
 
   // Customer state
@@ -293,7 +311,7 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
     id: 'draft-receipt',
     businessId: activeBusiness.id,
     receiptNumber: receiptNumber || 'REC-1001',
-    date: date ? new Date(date).toISOString() : new Date().toISOString(),
+    date: toLocalDateTimeIso(date, issueTime),
     dueDate: dueDate ? new Date(dueDate).toISOString() : undefined,
     customerId: selectedCustomerId || undefined,
     customerName: customerName || 'Walk-in Customer',
@@ -343,7 +361,7 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
 
     const saved = createReceipt({
       receiptNumber,
-      date: date ? new Date(date).toISOString() : new Date().toISOString(),
+      date: toLocalDateTimeIso(date, issueTime),
       dueDate: dueDate ? new Date(dueDate).toISOString() : undefined,
       customerId: selectedCustomerId || undefined,
       customerName: customerName.trim() || 'Walk-in Customer',
@@ -474,7 +492,7 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
             </span>
 
             {/* Receipt Number & Date */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Receipt Number</label>
                 <input
@@ -491,6 +509,16 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
                   type="date"
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500/30"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Issue Time</label>
+                <input
+                  type="time"
+                  value={issueTime}
+                  onChange={(e) => setIssueTime(e.target.value)}
                   className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500/30"
                 />
               </div>

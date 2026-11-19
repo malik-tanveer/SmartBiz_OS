@@ -19,10 +19,7 @@ import {
   Clock,
   Layers
 } from 'lucide-react';
-import { Bar, Line } from 'react-chartjs-2';
-import { BarElement, CategoryScale, Chart as ChartJS, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip } from 'chart.js';
-
-ChartJS.register(BarElement, CategoryScale, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip);
+import { LazyChart } from './LazyChart';
 
 interface DashboardProps {
   onOpenReceipt: (id: string) => void;
@@ -355,7 +352,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
           </div>
 
-          <div className="h-56">{salesChartType === 'line' ? <Line data={salesChartData} options={salesChartOptions} /> : <Bar data={salesChartData} options={salesChartOptions} />}</div>
+          <div className="h-56"><LazyChart type={salesChartType} data={salesChartData} options={salesChartOptions} /></div>
           {!receipts.length && <p className="text-center text-xs text-slate-500">Create receipts to populate your sales chart.</p>}
 
           <div className="grid grid-cols-3 gap-4 pt-2 border-t border-slate-100 text-center text-xs">

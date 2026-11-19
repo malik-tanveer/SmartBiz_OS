@@ -192,7 +192,8 @@ export const ReceiptHistory: React.FC<ReceiptHistoryProps> = ({
       {/* Receipts Table */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-soft overflow-hidden">
         {filteredReceipts.length > 0 ? (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider border-b border-slate-200">
                 <tr>
@@ -288,6 +289,25 @@ export const ReceiptHistory: React.FC<ReceiptHistoryProps> = ({
               </tbody>
             </table>
           </div>
+          <div className="space-y-3 p-3 md:hidden">
+            {filteredReceipts.map(r => (
+              <article key={r.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0"><p className="font-mono text-xs font-bold text-brand-800">{r.receiptNumber}</p><h3 className="mt-1 break-words text-sm font-bold text-slate-900">{r.customerName}</h3><p className="mt-0.5 text-[11px] text-slate-500">{new Date(r.date).toLocaleDateString()} · {r.items.length} item{r.items.length === 1 ? '' : 's'}</p></div>
+                  <strong className="shrink-0 font-mono text-sm text-slate-900">{currencySymbol}{r.grandTotal.toFixed(2)}</strong>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                  <div className="flex items-center gap-2 text-[11px] text-slate-500"><span>{r.paymentMethod}</span><span aria-hidden="true">·</span><button onClick={() => markReceiptStatus(r.id, r.paymentStatus === 'Paid' ? 'Pending' : 'Paid')} aria-label={`Toggle payment status for receipt ${r.receiptNumber}`} className={`rounded-full border px-2 py-1 text-[10px] font-bold ${r.paymentStatus === 'Paid' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : r.paymentStatus === 'Pending' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-blue-200 bg-blue-50 text-blue-800'}`}>{r.paymentStatus}</button></div>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => onOpenReceipt(r.id)} aria-label={`View receipt ${r.receiptNumber}`} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:text-brand-800"><Eye className="h-4 w-4" /></button>
+                    <button onClick={() => onOpenShareModal(r.id)} aria-label={`Share receipt ${r.receiptNumber}`} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:text-emerald-700"><Share2 className="h-4 w-4" /></button>
+                    <button onClick={() => { if (confirm(`Delete receipt #${r.receiptNumber}?`)) deleteReceipt(r.id); }} aria-label={`Delete receipt ${r.receiptNumber}`} className="rounded-lg border border-rose-200 p-2 text-rose-600"><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+          </>
         ) : (
           <div className="p-12 text-center space-y-3">
             <ReceiptIcon className="w-12 h-12 text-slate-300 mx-auto" />

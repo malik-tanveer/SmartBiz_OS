@@ -11,6 +11,10 @@
     color: #0f172a;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
+  :focus-visible {
+    outline: 3px solid #14b8a6;
+    outline-offset: 3px;
+  }
 }
 
 html.dark body { background: #0b1220; color: #e2e8f0; }

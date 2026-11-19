@@ -99,21 +99,7 @@ export const HelpCenterView: React.FC = () => {
             How can we help your business today?
           </h1>
 
-          <p className="text-slate-600 text-sm sm:text-base max-w-2xl mx-auto">
-            Search our knowledge base for answers on smart receipts, thermal POS printers, customer balances.
-          </p>
 
-          {/* Search Box */}
-          <div className="pt-4 max-w-2xl mx-auto relative">
-            <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 mt-2" />
-            <input 
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search guides (e.g. thermal print, google login, low stock, udhaar)..."
-              className="w-full mt-4 pl-12 pr-4 py-3.5 bg-white border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 rounded-2xl text-sm font-medium shadow-soft outline-hidden"
-            />
-          </div>
         </div>
       </section>
 

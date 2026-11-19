@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useBusiness } from '../context/BusinessContext';
 import { NavLink, Link } from 'react-router-dom';
 import { 
@@ -14,7 +15,8 @@ import {
   Sparkles, 
   X,
   CloudCheck,
-  Cloud
+  Cloud,
+  RefreshCw
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -38,9 +40,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
     totalChecklistCount,
     isFirebaseConnected,
     firebaseProjectId,
-    workspaceBasePath
+    workspaceBasePath,
+    isDemoMode,
+    pendingCloudWriteCount,
+    isSyncingCloudWrites,
+    retryCloudWrites
   } = useBusiness();
   useEscapeKey(mobileOpen, onCloseMobile);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(mobileOpen, mobileDrawerRef);
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const updateOnline = () => setIsOnline(navigator.onLine);
+    window.addEventListener('online', updateOnline);
+    window.addEventListener('offline', updateOnline);
+    return () => {
+      window.removeEventListener('online', updateOnline);
+      window.removeEventListener('offline', updateOnline);
+    };
+  }, []);
 
   const pendingReceiptsCount = receipts.filter(r => r.paymentStatus === 'Pending').length;
   const lowStockCount = products.filter(p => p.type === 'physical' && p.stock <= p.lowStockThreshold).length;
@@ -107,6 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button 
             onClick={onCloseMobile}
             className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+            aria-label="Close workspace navigation"
           >
             <X className="w-5 h-5" />
           </button>
@@ -204,7 +223,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </p>
         </button>
 
-        {/* Cloud database badge */}
+        {/* Cloud sync state */}
+        <div role="status" aria-live="polite" className="rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+          <div className="flex items-center gap-2">
+            {isSyncingCloudWrites ? <RefreshCw className="h-3.5 w-3.5 animate-spin text-brand-600" /> : pendingCloudWriteCount || !isOnline ? <Cloud className="h-3.5 w-3.5 text-amber-600" /> : <CloudCheck className="h-3.5 w-3.5 text-emerald-600" />}
+            <span className="min-w-0 flex-1 text-[10px] font-semibold text-slate-600">
+              {isDemoMode ? 'Demo · changes are temporary' : !isOnline ? 'Offline · changes will queue' : isSyncingCloudWrites ? 'Syncing changes…' : pendingCloudWriteCount ? `${pendingCloudWriteCount} change${pendingCloudWriteCount === 1 ? '' : 's'} waiting to sync` : isFirebaseConnected ? 'All changes synced' : 'Cloud connection unavailable'}
+            </span>
+            {pendingCloudWriteCount > 0 && !isDemoMode && (
+              <button type="button" onClick={() => void retryCloudWrites()} disabled={isSyncingCloudWrites} className="inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[10px] font-bold text-brand-700 hover:bg-brand-50 disabled:opacity-50" aria-label="Retry pending cloud sync">
+                <RefreshCw className="h-3 w-3" />Retry
+              </button>
+            )}
+          </div>
+        </div>
+
         <div className="flex justify-between items-center text-[10px] text-slate-400 px-1 pt-1 border-t border-slate-100">
           <Link 
             to="/help"
@@ -240,7 +273,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Mobile Drawer Overlay */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div ref={mobileDrawerRef} role="dialog" aria-modal="true" aria-label="Workspace navigation" tabIndex={-1} className="fixed inset-0 z-50 lg:hidden flex">
           <div 
             className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity" 
             onClick={onCloseMobile}

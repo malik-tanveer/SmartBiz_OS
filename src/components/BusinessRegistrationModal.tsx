@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useNavigate } from 'react-router-dom';
 import { useBusiness } from '../context/BusinessContext';
 import { BUSINESS_CATEGORIES, CURRENCY_OPTIONS, DEFAULT_BRANDING_SETTINGS } from '../data/categories';
@@ -19,7 +20,8 @@ import {
   Mail,
   Lock,
   MapPin,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Loader2
 } from 'lucide-react';
 
 export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email: string; password: string } | null }> = ({ initialCredentials }) => {
@@ -53,6 +55,7 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
   // Validation errors
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [formError, setFormError] = useState('');
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!initialCredentials) return;
@@ -63,6 +66,7 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
     setFormError('');
   }, [initialCredentials]);
   useEscapeKey(isRegisterModalOpen, () => setIsRegisterModalOpen(false));
+  useDialogFocus(isRegisterModalOpen, dialogRef);
 
   if (!isRegisterModalOpen) return null;
 
@@ -142,7 +146,6 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
     setFormError('');
 
     try {
-      // Register independent user account & business workspace directly into Firebase Auth & Firestore
       await registerUserAndBusiness(
         {
           fullName: ownerName,
@@ -201,13 +204,14 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden text-left animate-in fade-in zoom-in-95 duration-200">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="business-registration-title" tabIndex={-1} className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden text-left animate-in fade-in zoom-in-95 duration-200">
         
         {/* Modal Top Header with Brand */}
         <div className="bg-brand-900 text-white p-6 relative">
           <button
             onClick={() => setIsRegisterModalOpen(false)}
             className="absolute top-5 right-5 text-white/70 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors"
+            aria-label="Close business registration dialog"
           >
             <X className="w-5 h-5" />
           </button>
@@ -219,7 +223,7 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
               className="w-10 h-10 rounded-xl object-contain bg-white/10 p-0.5 border border-white/20"
             />
             <div>
-              <h2 className="text-xl font-bold tracking-tight">Business Registration</h2>
+              <h2 id="business-registration-title" className="text-xl font-bold tracking-tight">Business Registration</h2>
               <p className="text-xs text-brand-200">Create your independent digital management workspace</p>
             </div>
           </div>
@@ -575,8 +579,8 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
                   disabled={isRegistering}
                   className="px-7 py-3 bg-brand-500 hover:bg-brand-600 disabled:bg-slate-300 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-premium flex items-center gap-2 transition-all hover:scale-[1.02] cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  <span>{isRegistering ? 'Provisioning Cloud Workspace...' : 'Launch My Business Workspace'}</span>
+                  {isRegistering ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                  <span>{isRegistering ? 'Creating account and saving workspace…' : 'Launch My Business Workspace'}</span>
                 </button>
               </div>
             </form>

@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useBusiness } from '../context/BusinessContext';
 import { ThemeToggle } from './ThemeToggle';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { 
   Menu, 
   X, 
@@ -16,8 +17,10 @@ import {
 export const PublicNavbar: React.FC = () => {
   const { currentUser, logoutUser } = useBusiness();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const drawerRef = useRef<HTMLElement>(null);
   const location = useLocation();
   useEscapeKey(mobileMenuOpen, () => setMobileMenuOpen(false));
+  useDialogFocus(mobileMenuOpen, drawerRef);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -160,14 +163,18 @@ export const PublicNavbar: React.FC = () => {
             className="absolute inset-0 h-full w-full cursor-default bg-slate-950/55 backdrop-blur-md animate-in fade-in duration-200"
           />
           <aside
+            ref={drawerRef}
             id="public-mobile-drawer"
-            aria-label="Mobile navigation"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="public-mobile-drawer-title"
+            tabIndex={-1}
             className="absolute right-0 top-0 flex h-[100dvh] w-[min(22rem,88vw)] flex-col overflow-y-auto border-l border-slate-200 bg-white px-5 pb-6 pt-5 shadow-2xl animate-in slide-in-from-right duration-300"
           >
             <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4">
               <Link to="/" onClick={() => setMobileMenuOpen(false)} className="flex min-w-0 items-center gap-2.5">
                 <img src="/brand-logo.jpg" alt="" className="h-10 w-10 shrink-0 rounded-xl border border-slate-100 object-contain" />
-                <span className="truncate text-base font-extrabold tracking-tight text-brand-900">SmartBiz OS</span>
+                <span id="public-mobile-drawer-title" className="truncate text-base font-extrabold tracking-tight text-brand-900">SmartBiz OS navigation</span>
               </Link>
               <button
                 type="button"

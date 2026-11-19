@@ -27,13 +27,13 @@ export const AboutUs: React.FC = () => {
     { name: 'jsPDF & HTML2Canvas', desc: 'Client-side vector & raster PDF rendering for zero-server latency.' },
     { name: '80mm Thermal Engine', desc: 'Native browser printing support for standard retail POS hardware.' },
     { name: 'Tailwind CSS System', desc: 'Custom enterprise palette (#0B2E33, #4F7C82, #93B1B5, #B8E3E9).' },
-    { name: 'Multi-Tenant Isolation', desc: 'Strict workspace segregation ensuring private business confidentiality.' },
+    { name: 'Account-Linked Workspaces', desc: 'Business records are associated with a signed-in account and business; Firestore Security Rules control cloud access.' },
   ];
 
  const solvedProblems = [
   {
     problem: 'Scattered Paper Receipts & Faded Thermal Paper',
-    solution: 'All your business receipts are securely saved in the cloud, so there is no need to worry about losing them. Easily access, search, and manage your receipts anytime by receipt number, customer, or date.'
+    solution: 'Receipts are kept in your browser and synced to Cloud Firestore when Firebase is configured and the account is online. You can search and manage them by receipt number, customer, or date.'
   },
   {
     problem: 'Surprise Stockouts & Blind Inventory',
@@ -53,7 +53,7 @@ export const AboutUs: React.FC = () => {
   },
   {
     problem: 'Data Leaks Across Multiple Businesses',
-    solution: 'Your business data stays private in your own dedicated workspace. Everything you manage is securely stored in the cloud, so you can access and manage your business records whenever you need them, without worrying about losing your work.'
+    solution: 'Workspace records are associated with your signed-in account and business. Firestore Security Rules in the Firebase project determine who can access cloud records; administrators should review those rules before using real customer data.'
   }
 ];
 
@@ -183,13 +183,13 @@ export const AboutUs: React.FC = () => {
                 </p>
 
                 <p className="text-slate-200 text-sm sm:text-base leading-relaxed">
-                  My product philosophy is simple: <strong>Every business owner deserves their own independent, private dashboard</strong>. When you register your business on SmartBiz OS, you receive a dedicated workspace completely isolated from everyone else. Next time you return, you log right into your personal business, your catalog, your customers, and your live revenue analytics.
+                    My product philosophy is simple: <strong>Every business owner deserves a workspace tied to their account</strong>. Business records are stored locally in the browser and synced with Cloud Firestore when Firebase is configured. Sign in with the same account and Firebase project on another device to load records that have synced. Access to cloud records depends on the project's Firestore Security Rules.
                 </p>
 
                 <div className="pt-2 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                   <div className="p-3 bg-white/5 rounded-xl border border-white/10">
-                    <span className="block text-2xl font-extrabold text-white">100%</span>
-                    <span className="text-[11px] text-brand-200">Private Workspaces</span>
+                    <span className="block text-2xl font-extrabold text-white">1</span>
+                    <span className="text-[11px] text-brand-200">Workspace per account</span>
                   </div>
                   <div className="p-3 bg-white/5 rounded-xl border border-white/10">
                     <span className="block text-2xl font-extrabold text-white">15+</span>
@@ -232,7 +232,7 @@ export const AboutUs: React.FC = () => {
               </div>
               <h3 className="text-lg font-bold text-slate-900">1. Independent Multi-Tenant Dashboards</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Every business owner gets a separate dashboard. Your products, stock counts, customers, and invoices remain private and accessible only through your account.
+                Every business owner gets a dashboard linked to their account. Cloud access is governed by the Firestore Security Rules in the connected Firebase project.
               </p>
             </div>
 
@@ -276,15 +276,6 @@ export const AboutUs: React.FC = () => {
               </p>
             </div>
 
-            <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-soft space-y-3">
-              <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-900 flex items-center justify-center font-bold">
-                <Database className="w-6 h-6 text-rose-600" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900">6. Firebase Cloud Firestore Sync</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Enjoy offline speed with optional Google Firebase Cloud Firestore synchronization. Back up your receipts and access your business anywhere in the world.
-              </p>
-            </div>
           </div>
         </div>
       </section>

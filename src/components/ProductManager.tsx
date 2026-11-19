@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useBusiness } from '../context/BusinessContext';
 import { Product, ProductType } from '../types';
 import { 
@@ -39,7 +40,9 @@ export const ProductManager: React.FC = () => {
 
   // Modal State (Add or Edit)
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
   useEscapeKey(isModalOpen, () => setIsModalOpen(false));
+  useDialogFocus(isModalOpen, dialogRef);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
 
   // Form Fields
@@ -319,7 +322,8 @@ export const ProductManager: React.FC = () => {
       {/* Products Table */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-soft overflow-hidden">
         {filteredProducts.length > 0 ? (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider border-b border-slate-200">
                 <tr>
@@ -439,6 +443,37 @@ export const ProductManager: React.FC = () => {
               </tbody>
             </table>
           </div>
+          <div className="space-y-3 p-3 md:hidden">
+            {filteredProducts.map(p => {
+              const isLow = p.type === 'physical' && p.stock <= p.lowStockThreshold;
+              const isOut = p.type === 'physical' && p.stock === 0;
+              return <article key={p.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                    {p.imageUrl ? <img src={p.imageUrl} alt="" className="h-full w-full object-cover" /> : <Package className="h-4 w-4 text-slate-400" />}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="break-words text-sm font-bold text-slate-900">{p.name}</h3>
+                    <p className="mt-0.5 truncate text-[11px] text-slate-500">SKU {p.sku} · {p.category}</p>
+                  </div>
+                  <span className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-bold ${isOut ? 'border-rose-200 bg-rose-50 text-rose-700' : isLow ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
+                    {isOut ? 'Out' : isLow ? 'Low' : 'Available'}
+                  </span>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-xs">
+                  <div><span className="block text-[10px] font-semibold uppercase text-slate-400">Price</span><strong className="mt-0.5 block font-mono text-slate-900">{currencySymbol}{p.price.toFixed(2)}</strong></div>
+                  <div><span className="block text-[10px] font-semibold uppercase text-slate-400">{p.type === 'physical' ? 'Stock' : 'Type'}</span>
+                    {p.type === 'physical' ? <div className="mt-1 inline-flex items-center gap-2"><button onClick={() => adjustStock(p.id, -1)} aria-label={`Decrease ${p.name} stock`} className="h-7 w-7 rounded-lg bg-slate-100 font-bold text-slate-700">−</button><strong className="min-w-5 text-center font-mono text-slate-900">{p.stock}</strong><button onClick={() => adjustStock(p.id, 1)} aria-label={`Increase ${p.name} stock`} className="h-7 w-7 rounded-lg bg-slate-100 font-bold text-slate-700">+</button></div> : <strong className="mt-0.5 block capitalize text-slate-800">{p.type}</strong>}
+                  </div>
+                </div>
+                <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3">
+                  <button onClick={() => handleOpenEditModal(p)} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 py-2 text-xs font-bold text-slate-700"><Edit3 className="h-3.5 w-3.5" />Edit</button>
+                  <button onClick={() => { if (confirm(`Remove "${p.name}" from catalog?`)) deleteProduct(p.id); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200 py-2 text-xs font-bold text-rose-700"><Trash2 className="h-3.5 w-3.5" />Delete</button>
+                </div>
+              </article>;
+            })}
+          </div>
+          </>
         ) : (
           <div className="p-12 text-center space-y-3">
             <Package className="w-12 h-12 text-slate-300 mx-auto" />
@@ -459,10 +494,10 @@ export const ProductManager: React.FC = () => {
       {/* Add / Edit Product Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden text-left animate-in fade-in zoom-in-95">
+          <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="product-dialog-title" tabIndex={-1} className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden text-left animate-in fade-in zoom-in-95">
             <div className="bg-brand-900 text-white p-5 flex justify-between items-center">
               <div>
-                <h3 className="text-base font-bold">
+                <h3 id="product-dialog-title" className="text-base font-bold">
                   {editingProductId ? 'Edit Product / Service' : 'Add New Product or Service'}
                 </h3>
                 <p className="text-xs text-brand-200">
@@ -472,6 +507,7 @@ export const ProductManager: React.FC = () => {
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="text-white/70 hover:text-white p-1 rounded-lg"
+                aria-label="Close product form"
               >
                 <X className="w-5 h-5" />
               </button>

@@ -93,7 +93,7 @@ export const TermsView: React.FC = () => {
             <span>5. Cloud Synchronization & Offline Operation</span>
           </h2>
           <p>
-            SmartBiz OS provides both offline browser capability and automated synchronization with Google Cloud Firestore. While we strive for 99.9% uptime and zero latency, we recommend periodically reviewing your saved receipt history and catalog exports for business continuity.
+            The app keeps browser-local records and queues pending cloud writes. When Firebase is configured and the device reconnects, the app retries syncing those changes to Cloud Firestore. Until a change is confirmed as synced, it remains on the original browser and may not appear on another device. Cloud access depends on the Firestore Security Rules configured in the Firebase project. Keep independent exports of records you need for business continuity.
           </p>
           <p className="text-xs text-slate-500 pt-2">
             For support questions or clarification of these terms, please visit our <Link to="/help" className="text-brand-700 font-bold underline">Help Center</Link> or contact <Link to="/contact" className="text-brand-700 font-bold underline">Support</Link>.

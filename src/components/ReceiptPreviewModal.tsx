@@ -1,10 +1,9 @@
 import React, { useState, useRef } from 'react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useBusiness } from '../context/BusinessContext';
 import { ReceiptRenderer } from './ReceiptTemplates/ReceiptRenderer';
 import { ReceiptTemplateType } from '../types';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 import { 
   X, 
   Printer, 
@@ -40,7 +39,9 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
   const [overrideTemplate, setOverrideTemplate] = useState<ReceiptTemplateType | undefined>(undefined);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const printAreaRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   useEscapeKey(Boolean(receiptId), onClose);
+  useDialogFocus(Boolean(receiptId), dialogRef);
 
   if (!receiptId) return null;
 
@@ -59,6 +60,10 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
 
     try {
       setIsGeneratingPdf(true);
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+        import('html2canvas'),
+        import('jspdf'),
+      ]);
       addToast({
         type: 'info',
         title: 'Generating PDF',
@@ -116,7 +121,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 print:p-0 print:bg-white">
-      <div className="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[95vh] print:max-h-none print:shadow-none print:border-none print:rounded-none">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="receipt-viewer-title" tabIndex={-1} className="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[95vh] print:max-h-none print:shadow-none print:border-none print:rounded-none">
         
         {/* Modal Top Control Bar (Hidden when printing) */}
         <div className="bg-slate-900 text-white p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
@@ -125,7 +130,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
               {receipt.receiptNumber}
             </span>
             <div>
-              <h2 className="text-sm font-bold text-white">Receipt Viewer</h2>
+              <h2 id="receipt-viewer-title" className="text-sm font-bold text-white">Receipt Viewer</h2>
               <span className="text-[11px] text-slate-400">
                 {receipt.customerName} • {new Date(receipt.date).toLocaleDateString()}
               </span>
@@ -186,6 +191,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
             <button
               onClick={onClose}
               className="p-1.5 text-white/70 hover:text-white rounded-lg hover:bg-white/10 ml-1"
+              aria-label="Close receipt preview"
             >
               <X className="w-5 h-5" />
             </button>

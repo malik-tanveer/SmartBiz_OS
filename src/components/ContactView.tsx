@@ -100,7 +100,7 @@ export const ContactView: React.FC = () => {
           </h1>
 
           <p className="text-slate-600 text-sm sm:text-base max-w-2xl mx-auto">
-            Have a question about receipt templates, thermal printers, Firebase synchronization, or custom features? Reach out directly to Tanveer and our dedicated team.
+            Have a question about receipt templates, thermal printers, Database synchronization, or custom features? Reach out directly to Tanveer and our dedicated team.
           </p>
         </div>
       </section>
@@ -194,7 +194,6 @@ export const ContactView: React.FC = () => {
                     >
                       <option value="Support / Help">Technical Support & Help</option>
                       <option value="Receipts & Thermal Printers">Receipts & Thermal POS</option>
-                      <option value="Firebase Firestore Sync">Firebase Cloud Firestore Setup</option>
                       <option value="Feature Request">Request New Feature</option>
                       <option value="General Inquiry">General Question</option>
                     </select>

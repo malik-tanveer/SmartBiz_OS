@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useBusiness } from '../context/BusinessContext';
 import { Customer } from '../types';
 import { 
@@ -41,7 +42,9 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
 
   // Customer Add/Edit Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const editDialogRef = useRef<HTMLDivElement>(null);
   useEscapeKey(isModalOpen, () => setIsModalOpen(false));
+  useDialogFocus(isModalOpen, editDialogRef);
   const [editingCustomerId, setEditingCustomerId] = useState<string | null>(null);
 
   // Form
@@ -54,6 +57,8 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
 
   // Selected customer for detailed view drawer
   const [viewingCustomerId, setViewingCustomerId] = useState<string | null>(null);
+  const profileDialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(Boolean(viewingCustomerId), profileDialogRef);
 
   // Compute spend stats per customer
   const customerStats = useMemo(() => {
@@ -231,7 +236,8 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
       {/* Customers Cards / Table */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-soft overflow-hidden">
         {filteredCustomers.length > 0 ? (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider border-b border-slate-200">
                 <tr>
@@ -342,6 +348,31 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
               </tbody>
             </table>
           </div>
+          <div className="space-y-3 p-3 md:hidden">
+            {filteredCustomers.map(c => {
+              const stats = customerStats[c.id] || { totalSpend: 0, receiptCount: 0 };
+              const isVip = c.group === 'VIP';
+              return <article key={c.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div className="flex items-start gap-3">
+                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold uppercase ${isVip ? 'border border-amber-300 bg-amber-100 text-amber-800' : 'bg-brand-100 text-brand-900'}`}>{c.name.substring(0, 2)}</div>
+                  <div className="min-w-0 flex-1"><h3 className="break-words text-sm font-bold text-slate-900">{c.name}</h3><span className="mt-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">{c.group || 'Regular'}</span></div>
+                  <div className="text-right"><span className="block text-[10px] uppercase text-slate-400">Lifetime spend</span><strong className="font-mono text-sm text-slate-900">{currencySymbol}{stats.totalSpend.toFixed(2)}</strong></div>
+                </div>
+                <div className="mt-3 space-y-1 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                  {c.phone && <p className="break-all">{c.phone}</p>}
+                  {c.email && <p className="break-all">{c.email}</p>}
+                  {c.address && <p className="break-words text-slate-500">{c.address}</p>}
+                  <p className="text-[11px] text-slate-500">{stats.receiptCount} receipt{stats.receiptCount === 1 ? '' : 's'}</p>
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
+                  <button onClick={() => setViewingCustomerId(c.id)} aria-label={`View ${c.name} profile`} className="flex items-center justify-center gap-1 rounded-lg border border-slate-200 py-2 text-[11px] font-bold text-slate-700"><Eye className="h-3.5 w-3.5" />View</button>
+                  <button onClick={() => handleOpenEditModal(c)} aria-label={`Edit ${c.name}`} className="flex items-center justify-center gap-1 rounded-lg border border-slate-200 py-2 text-[11px] font-bold text-slate-700"><Edit3 className="h-3.5 w-3.5" />Edit</button>
+                  <button onClick={() => { if (confirm(`Remove "${c.name}" from your customer directory?`)) deleteCustomer(c.id); }} aria-label={`Delete ${c.name}`} className="flex items-center justify-center gap-1 rounded-lg border border-rose-200 py-2 text-[11px] font-bold text-rose-700"><Trash2 className="h-3.5 w-3.5" />Delete</button>
+                </div>
+              </article>;
+            })}
+          </div>
+          </>
         ) : (
           <div className="p-12 text-center space-y-3">
             <Users className="w-12 h-12 text-slate-300 mx-auto" />
@@ -362,10 +393,10 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
       {/* Add / Edit Customer Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden text-left animate-in fade-in zoom-in-95">
+          <div ref={editDialogRef} role="dialog" aria-modal="true" aria-labelledby="customer-edit-title" tabIndex={-1} className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden text-left animate-in fade-in zoom-in-95">
             <div className="bg-brand-900 text-white p-5 flex justify-between items-center">
               <div>
-                <h3 className="text-base font-bold">
+                <h3 id="customer-edit-title" className="text-base font-bold">
                   {editingCustomerId ? 'Edit Customer' : 'Add New Customer'}
                 </h3>
                 <p className="text-xs text-brand-200">
@@ -375,6 +406,7 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="text-white/70 hover:text-white p-1 rounded-lg"
+                aria-label="Close customer form"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -496,11 +528,12 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
       {/* Customer Profile & Purchase History Modal */}
       {viewingCustomer && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden text-left animate-in fade-in zoom-in-95">
+          <div ref={profileDialogRef} role="dialog" aria-modal="true" aria-labelledby="customer-profile-title" tabIndex={-1} className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden text-left animate-in fade-in zoom-in-95">
             <div className="bg-brand-900 text-white p-6 relative">
               <button
                 onClick={() => setViewingCustomerId(null)}
                 className="absolute top-5 right-5 text-white/70 hover:text-white p-1 rounded-lg"
+                aria-label="Close customer profile"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -509,7 +542,7 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
                   {viewingCustomer.name.substring(0, 2).toUpperCase()}
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold">{viewingCustomer.name}</h3>
+                  <h3 id="customer-profile-title" className="text-lg font-bold">{viewingCustomer.name}</h3>
                   <p className="text-xs text-brand-200">
                     {viewingCustomer.group || 'Regular'} Client • {viewingCustomerReceipts.length} past receipts
                   </p>

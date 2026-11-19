@@ -106,6 +106,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={() => !isDemoMode && setIsBusinessMenuOpen(!isBusinessMenuOpen)}
               disabled={isDemoMode}
+              aria-expanded={isBusinessMenuOpen}
+              aria-controls="business-workspace-menu"
+              aria-haspopup="true"
               className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition-colors text-left border border-slate-200"
             >
               <div className="w-6 h-6 rounded-md bg-brand-900 text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
@@ -133,7 +136,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="fixed inset-0 z-40"
                   onClick={() => setIsBusinessMenuOpen(false)}
                 />
-                <div className="absolute left-0 mt-2 w-72 bg-white rounded-2xl shadow-premium border border-slate-200 py-2 z-50 animate-in fade-in zoom-in-95">
+                <div id="business-workspace-menu" aria-label="Business workspaces" className="absolute left-0 mt-2 w-72 bg-white rounded-2xl shadow-premium border border-slate-200 py-2 z-50 animate-in fade-in zoom-in-95">
                   <div className="px-3 py-2 border-b border-slate-100">
                     <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
                       Switch Business Workspace
@@ -217,6 +220,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="relative">
             <button
               onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+              aria-expanded={isUserMenuOpen}
+              aria-controls="account-menu"
+              aria-haspopup="true"
               className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors"
               title={currentUser?.fullName || 'Account'}
             >
@@ -237,7 +243,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {isUserMenuOpen && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setIsUserMenuOpen(false)} />
-                <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-premium border border-slate-200 py-2 z-50 animate-in fade-in zoom-in-95">
+                <div id="account-menu" aria-label="Account menu" className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-premium border border-slate-200 py-2 z-50 animate-in fade-in zoom-in-95">
                   {/* User Info */}
                   <div className="px-4 py-3 border-b border-slate-100">
                     <div className="flex items-center gap-3">

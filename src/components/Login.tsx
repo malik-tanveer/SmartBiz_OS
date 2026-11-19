@@ -10,7 +10,8 @@ import {
   Info,
   Eye,
   EyeOff,
-  ArrowLeft
+  ArrowLeft,
+  Loader2
 } from 'lucide-react';
 
 export const Login: React.FC = () => {
@@ -95,17 +96,18 @@ export const Login: React.FC = () => {
               Sign In to Your Workspace
             </h1>
             <p className="text-xs max-w-xs mx-auto text-slate-500">
-              Every user has their own private dashboard and secure business data.
+              Sign in to load the workspace associated with your account. Cloud access follows your Firebase project's Firestore Security Rules.
             </p>
           </div>
 
           {/* Feedback Alerts */}
           {errorMsg && (
-            <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-start gap-2 animate-in fade-in">
+            <div role="alert" aria-live="assertive" className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-start gap-2 animate-in fade-in">
               <Info className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
               <span>{errorMsg}</span>
             </div>
           )}
+          {isLoading && <p role="status" aria-live="polite" className="text-center text-xs font-semibold text-brand-700">Checking your account and loading its workspace…</p>}
 
           {/* Email / Password Form */}
           <form onSubmit={handleEmailLogin} className="space-y-4">
@@ -157,7 +159,7 @@ export const Login: React.FC = () => {
               className="w-full py-3 bg-brand-900 hover:bg-brand-800 disabled:bg-slate-300 text-white font-bold rounded-xl shadow-soft hover:shadow-premium transition-all text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>{isLoading ? 'Accessing Workspace...' : 'Log In to My Dashboard'}</span>
-              <ArrowRight className="w-4 h-4" />
+              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
             </button>
           </form>
 

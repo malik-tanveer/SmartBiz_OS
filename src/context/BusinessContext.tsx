@@ -63,6 +63,9 @@ interface BusinessContextType {
   // Firebase / Firestore Cloud Sync
   isFirebaseConnected: boolean;
   firebaseProjectId: string | null;
+  pendingCloudWriteCount: number;
+  isSyncingCloudWrites: boolean;
+  retryCloudWrites: () => Promise<void>;
   connectFirebase: (config: FirebaseConfig) => Promise<boolean>;
   disconnectFirebase: () => void;
   syncToCloud: () => Promise<{ success: boolean; count: number; error?: string }>;
@@ -124,7 +127,21 @@ const STORAGE_KEYS = {
   RECEIPTS: 'smartbiz_receipts_v2',
   DISMISSED_SUGGESTIONS: 'smartbiz_dismissed_suggestions_v2',
   HAS_SEEN_LANDING: 'smartbiz_seen_landing_v2',
+  PENDING_CLOUD_WRITES: 'smartbiz_pending_cloud_writes_v1',
 };
+
+type CloudCollection = 'businesses' | 'products' | 'customers' | 'receipts';
+interface PendingCloudWrite {
+  id: string;
+  ownerUid: string;
+  collection: CloudCollection;
+  operation: 'save' | 'delete';
+  docId: string;
+  payload?: any;
+  label: string;
+  createdAt: string;
+  attempts: number;
+}
 
 export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: boolean }> = ({ children, demoMode = false }) => {
   const [currentView, setCurrentView] = useState<ActiveView>('dashboard');
@@ -163,7 +180,6 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     return users.find(u => u.id === currentUserId) || null;
   }, [users, currentUserId]);
 
-  // Firebase State (Auto-initialized with user's official config)
   const [isFirebaseConnected, setIsFirebaseConnected] = useState<boolean>(!demoMode);
   const [firebaseProjectId, setFirebaseProjectId] = useState<string | null>(demoMode ? null : 'smartbiz-os-92c8b');
 
@@ -249,6 +265,18 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
 
   // Toasts
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [pendingCloudWrites, setPendingCloudWrites] = useState<PendingCloudWrite[]>(() => {
+    if (demoMode) return [];
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.PENDING_CLOUD_WRITES) || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [isSyncingCloudWrites, setIsSyncingCloudWrites] = useState(false);
+  const pendingWritesRef = useRef(pendingCloudWrites);
+  const isFlushingWritesRef = useRef(false);
+  const retryTimerRef = useRef<number | null>(null);
 
   // Toast helper
   const addToast = useCallback((toast: Omit<ToastMessage, 'id'>) => {
@@ -259,31 +287,102 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     }, 4500);
   }, []);
 
-  const trackCloudWrite = (write: () => Promise<boolean>, label: string) => {
-    if (demoMode) return;
-    void write().then(saved => {
-      if (!saved) {
-        addToast({
-          type: 'error',
-          title: 'Cloud save failed',
-          message: `${label} is saved on this device, but could not be synced to your account. Check your connection and sync again.`
-        });
+  const updatePendingWrites = useCallback((next: PendingCloudWrite[]) => {
+    pendingWritesRef.current = next;
+    setPendingCloudWrites(next);
+    if (!demoMode) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PENDING_CLOUD_WRITES, JSON.stringify(next));
+      } catch (error) {
+        console.error('Could not persist pending cloud writes:', error);
       }
-    }).catch(error => {
-      console.error(`Cloud save failed for ${label}:`, error);
-      addToast({
-        type: 'error',
-        title: 'Cloud save failed',
-        message: `${label} is saved on this device, but could not be synced to your account.`
-      });
-    });
+    }
+  }, [demoMode]);
+
+  const flushPendingCloudWrites = useCallback(async () => {
+    const uid = currentUser?.firebaseUid;
+    if (demoMode || !uid || !navigator.onLine || !firestoreService.isReady() || isFlushingWritesRef.current) return;
+    isFlushingWritesRef.current = true;
+    setIsSyncingCloudWrites(true);
+    let syncedCount = 0;
+    let failedTask: PendingCloudWrite | null = null;
+
+    try {
+      while (pendingWritesRef.current.some(task => task.ownerUid === uid)) {
+        const task = pendingWritesRef.current.find(item => item.ownerUid === uid)!;
+        try {
+          let saved = false;
+          if (task.collection === 'businesses' && task.operation === 'save') saved = await firestoreService.saveBusiness(task.payload);
+          if (task.collection === 'products') saved = task.operation === 'save' ? await firestoreService.saveProduct(task.payload) : await firestoreService.deleteProduct(task.docId);
+          if (task.collection === 'customers') saved = task.operation === 'save' ? await firestoreService.saveCustomer(task.payload) : await firestoreService.deleteCustomer(task.docId);
+          if (task.collection === 'receipts') saved = task.operation === 'save' ? await firestoreService.saveReceipt(task.payload) : await firestoreService.deleteReceipt(task.docId);
+          if (!saved) throw new Error('Cloud service did not confirm the write.');
+          updatePendingWrites(pendingWritesRef.current.filter(item => item.id !== task.id));
+          syncedCount++;
+        } catch (error) {
+          console.error(`Cloud sync retry failed for ${task.label}:`, error);
+          const nextAttempt = task.attempts + 1;
+          failedTask = { ...task, attempts: nextAttempt };
+          updatePendingWrites(pendingWritesRef.current.map(item => item.id === task.id ? failedTask! : item));
+          break;
+        }
+      }
+    } finally {
+      isFlushingWritesRef.current = false;
+      setIsSyncingCloudWrites(false);
+    }
+
+    if (failedTask) {
+      if (failedTask.attempts === 1) {
+        addToast({ type: 'error', title: 'Sync still pending', message: `${failedTask.label} is saved on this device. We will retry automatically when the connection is available.` });
+      }
+      if (failedTask.attempts <= 6 && navigator.onLine) {
+        const delay = Math.min(60_000, 2 ** failedTask.attempts * 1_000);
+        retryTimerRef.current = window.setTimeout(() => { void flushPendingCloudWrites(); }, delay);
+      }
+    } else if (syncedCount > 0) {
+      addToast({ type: 'success', title: 'Changes synced', message: `${syncedCount} pending change${syncedCount === 1 ? '' : 's'} saved to your cloud workspace.` });
+    }
+  }, [addToast, currentUser?.firebaseUid, demoMode, updatePendingWrites]);
+
+  const trackCloudWrite = (write: Omit<PendingCloudWrite, 'id' | 'ownerUid' | 'createdAt' | 'attempts'>) => {
+    if (demoMode || !currentUser?.firebaseUid) return;
+    const task: PendingCloudWrite = {
+      ...write,
+      id: `${write.collection}:${write.docId}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
+      ownerUid: currentUser?.firebaseUid || '',
+      createdAt: new Date().toISOString(),
+      attempts: 0,
+    };
+    // Keep only the latest operation for a given record while offline.
+    const next = [...pendingWritesRef.current.filter(item => !(item.ownerUid === task.ownerUid && item.collection === task.collection && item.docId === task.docId)), task];
+    updatePendingWrites(next);
+    void flushPendingCloudWrites();
   };
+
+  useEffect(() => {
+    if (demoMode) return;
+    const onOnline = () => { void flushPendingCloudWrites(); };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [demoMode, flushPendingCloudWrites]);
+
+  useEffect(() => {
+    if (!authLoading && currentUser?.firebaseUid && isFirebaseConnected) void flushPendingCloudWrites();
+  }, [authLoading, currentUser?.firebaseUid, isFirebaseConnected, flushPendingCloudWrites]);
+
+  const retryCloudWrites = useCallback(async () => {
+    const uid = currentUser?.firebaseUid;
+    if (!uid) return;
+    updatePendingWrites(pendingWritesRef.current.map(task => task.ownerUid === uid ? { ...task, attempts: 0 } : task));
+    await flushPendingCloudWrites();
+  }, [currentUser?.firebaseUid, flushPendingCloudWrites, updatePendingWrites]);
 
   const removeToast = (id: string) => {
     setToasts(prev => prev.filter(t => t.id !== id));
   };
 
-  // ─────────────────────────────────────────────────────
+  // 
   // Firebase Initialization & Real-Time Sync
   // ─────────────────────────────────────────────────────
   useEffect(() => {
@@ -318,19 +417,34 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep this account's workspace live across devices while signed in.
+  const mergePendingWrites = <T extends { id: string }>(collection: CloudCollection, cloudItems: T[], businessId: string): T[] => {
+    let merged = [...cloudItems];
+    pendingWritesRef.current
+      .filter(task => task.ownerUid === currentUser?.firebaseUid && task.collection === collection)
+      .forEach(task => {
+        const payloadBusinessId = task.collection === 'businesses' ? task.docId : task.payload?.businessId;
+        if (payloadBusinessId !== businessId) return;
+        merged = merged.filter(item => item.id !== task.docId);
+        if (task.operation === 'save' && task.payload) merged.push(task.payload as T);
+      });
+    return merged;
+  };
+
   useEffect(() => {
     if (demoMode) return;
     const businessId = currentUser?.businessId;
     if (!businessId) return;
     return firestoreService.subscribeBusinessData(businessId, {
       onBusiness: business => {
-        if (business) setBusinesses(prev => [...prev.filter(item => item.id !== businessId), business]);
+        const pending = pendingWritesRef.current.find(task => task.ownerUid === currentUser?.firebaseUid && task.collection === 'businesses' && task.docId === businessId);
+        const latest = pending?.operation === 'save' ? pending.payload as BusinessProfile : business;
+        if (latest) setBusinesses(prev => [...prev.filter(item => item.id !== businessId), latest]);
       },
-      onProducts: cloudProducts => setAllProducts(prev => [...prev.filter(item => item.businessId !== businessId), ...cloudProducts]),
-      onCustomers: cloudCustomers => setAllCustomers(prev => [...prev.filter(item => item.businessId !== businessId), ...cloudCustomers]),
-      onReceipts: cloudReceipts => setAllReceipts(prev => [...prev.filter(item => item.businessId !== businessId), ...cloudReceipts])
+      onProducts: cloudProducts => setAllProducts(prev => [...prev.filter(item => item.businessId !== businessId), ...mergePendingWrites('products', cloudProducts, businessId)]),
+      onCustomers: cloudCustomers => setAllCustomers(prev => [...prev.filter(item => item.businessId !== businessId), ...mergePendingWrites('customers', cloudCustomers, businessId)]),
+      onReceipts: cloudReceipts => setAllReceipts(prev => [...prev.filter(item => item.businessId !== businessId), ...mergePendingWrites('receipts', cloudReceipts, businessId)])
     });
-  }, [currentUser?.businessId]);
+  }, [currentUser?.businessId, currentUser?.firebaseUid, demoMode]);
 
   // Persist to localStorage
   useEffect(() => {
@@ -457,7 +571,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
 
     return { userId: stableUserId, businessId: existing.businessId };
   };
-  // Authentication Handlers (Email, Google, Phone SMS)
+  // Authentication Handlers (Email, Google, Phone SMS
   // ─────────────────────────────────────────────────────
 
   // 1. Email / Password Login
@@ -758,7 +872,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     setActiveBusinessIdState(newId);
     
     // Cloud sync
-    trackCloudWrite(() => firestoreService.saveBusiness({ ...newBusiness, ownerUid: currentUser?.firebaseUid }), 'Business profile');
+    trackCloudWrite({ collection: 'businesses', operation: 'save', docId: newBusiness.id, payload: { ...newBusiness, ownerUid: currentUser?.firebaseUid }, label: 'Business profile' });
 
     addToast({
       type: 'success',
@@ -780,7 +894,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
 
     if (updatedBiz) {
       const finalBiz = updatedBiz as BusinessProfile;
-      trackCloudWrite(() => firestoreService.saveBusiness({ ...finalBiz, ownerUid: currentUser?.firebaseUid }), 'Business profile');
+      trackCloudWrite({ collection: 'businesses', operation: 'save', docId: finalBiz.id, payload: { ...finalBiz, ownerUid: currentUser?.firebaseUid }, label: 'Business profile' });
     }
 
     addToast({
@@ -808,7 +922,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
 
     if (updatedBiz) {
       const finalBiz = updatedBiz as BusinessProfile;
-      trackCloudWrite(() => firestoreService.saveBusiness({ ...finalBiz, ownerUid: currentUser?.firebaseUid }), 'Business branding');
+      trackCloudWrite({ collection: 'businesses', operation: 'save', docId: finalBiz.id, payload: { ...finalBiz, ownerUid: currentUser?.firebaseUid }, label: 'Business branding' });
     }
 
     addToast({
@@ -905,7 +1019,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
       updatedAt: new Date().toISOString()
     };
     setAllProducts(prev => [newProduct, ...prev]);
-    trackCloudWrite(() => firestoreService.saveProduct({ ...newProduct, ownerUid: currentUser?.firebaseUid }), 'Product');
+    trackCloudWrite({ collection: 'products', operation: 'save', docId: newProduct.id, payload: { ...newProduct, ownerUid: currentUser?.firebaseUid }, label: 'Product' });
     addToast({
       type: 'success',
       title: 'Product Added',
@@ -929,7 +1043,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     }));
     if (updatedProd) {
       const finalProd = updatedProd as Product;
-      trackCloudWrite(() => firestoreService.saveProduct({ ...finalProd, ownerUid: currentUser?.firebaseUid }), 'Product');
+      trackCloudWrite({ collection: 'products', operation: 'save', docId: finalProd.id, payload: { ...finalProd, ownerUid: currentUser?.firebaseUid }, label: 'Product' });
     }
     addToast({
       type: 'success',
@@ -940,7 +1054,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
 
   const deleteProduct = (id: string) => {
     setAllProducts(prev => prev.filter(p => p.id !== id));
-    trackCloudWrite(() => firestoreService.deleteProduct(id), 'Product deletion');
+    trackCloudWrite({ collection: 'products', operation: 'delete', docId: id, label: 'Product deletion' });
     addToast({
       type: 'info',
       title: 'Product Removed',
@@ -964,7 +1078,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     }));
     if (updatedProd) {
       const finalProd = updatedProd as Product;
-      trackCloudWrite(() => firestoreService.saveProduct({ ...finalProd, ownerUid: currentUser?.firebaseUid }), 'Product stock update');
+      trackCloudWrite({ collection: 'products', operation: 'save', docId: finalProd.id, payload: { ...finalProd, ownerUid: currentUser?.firebaseUid }, label: 'Product stock update' });
     }
   };
 
@@ -977,7 +1091,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
       createdAt: new Date().toISOString()
     };
     setAllCustomers(prev => [newCustomer, ...prev]);
-    trackCloudWrite(() => firestoreService.saveCustomer({ ...newCustomer, ownerUid: currentUser?.firebaseUid }), 'Customer');
+    trackCloudWrite({ collection: 'customers', operation: 'save', docId: newCustomer.id, payload: { ...newCustomer, ownerUid: currentUser?.firebaseUid }, label: 'Customer' });
     addToast({
       type: 'success',
       title: 'Customer Registered',
@@ -997,7 +1111,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     }));
     if (updatedCust) {
       const finalCust = updatedCust as Customer;
-      trackCloudWrite(() => firestoreService.saveCustomer({ ...finalCust, ownerUid: currentUser?.firebaseUid }), 'Customer');
+      trackCloudWrite({ collection: 'customers', operation: 'save', docId: finalCust.id, payload: { ...finalCust, ownerUid: currentUser?.firebaseUid }, label: 'Customer' });
     }
     addToast({
       type: 'success',
@@ -1008,7 +1122,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
 
   const deleteCustomer = (id: string) => {
     setAllCustomers(prev => prev.filter(c => c.id !== id));
-    trackCloudWrite(() => firestoreService.deleteCustomer(id), 'Customer deletion');
+    trackCloudWrite({ collection: 'customers', operation: 'delete', docId: id, label: 'Customer deletion' });
     addToast({
       type: 'info',
       title: 'Customer Deleted',
@@ -1037,12 +1151,12 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     updateBrandingSettings({ nextReceiptNumber: currentNum + 1 });
 
     setAllReceipts(prev => [newReceipt, ...prev]);
-    trackCloudWrite(() => firestoreService.saveReceipt({ ...newReceipt, ownerUid: currentUser?.firebaseUid }), 'Receipt');
+    trackCloudWrite({ collection: 'receipts', operation: 'save', docId: newReceipt.id, payload: { ...newReceipt, ownerUid: currentUser?.firebaseUid }, label: 'Receipt' });
 
     addToast({
       type: 'success',
       title: 'Receipt Created!',
-      message: `Receipt #${newReceipt.receiptNumber} generated & saved to Firestore.`
+      message: `Receipt #${newReceipt.receiptNumber} added to your receipt history. Cloud sync status will appear separately.`
     });
 
     return newReceipt;
@@ -1059,7 +1173,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     }));
     if (updatedRec) {
       const finalRec = updatedRec as Receipt;
-      trackCloudWrite(() => firestoreService.saveReceipt({ ...finalRec, ownerUid: currentUser?.firebaseUid }), 'Receipt');
+      trackCloudWrite({ collection: 'receipts', operation: 'save', docId: finalRec.id, payload: { ...finalRec, ownerUid: currentUser?.firebaseUid }, label: 'Receipt' });
     }
     addToast({
       type: 'success',
@@ -1070,7 +1184,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
 
   const deleteReceipt = (id: string) => {
     setAllReceipts(prev => prev.filter(r => r.id !== id));
-    trackCloudWrite(() => firestoreService.deleteReceipt(id), 'Receipt deletion');
+    trackCloudWrite({ collection: 'receipts', operation: 'delete', docId: id, label: 'Receipt deletion' });
     addToast({
       type: 'info',
       title: 'Receipt Deleted',
@@ -1095,7 +1209,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     }));
     if (updatedRec) {
       const finalRec = updatedRec as Receipt;
-      trackCloudWrite(() => firestoreService.saveReceipt({ ...finalRec, ownerUid: currentUser?.firebaseUid }), 'Receipt payment status');
+      trackCloudWrite({ collection: 'receipts', operation: 'save', docId: finalRec.id, payload: { ...finalRec, ownerUid: currentUser?.firebaseUid }, label: 'Receipt payment status' });
     }
     addToast({
       type: 'success',
@@ -1238,6 +1352,9 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
         registerUserAndBusiness,
         isFirebaseConnected,
         firebaseProjectId,
+        pendingCloudWriteCount: pendingCloudWrites.filter(task => task.ownerUid === currentUser?.firebaseUid).length,
+        isSyncingCloudWrites,
+        retryCloudWrites,
         connectFirebase,
         disconnectFirebase,
         syncToCloud,
