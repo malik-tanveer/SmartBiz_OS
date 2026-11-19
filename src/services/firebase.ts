@@ -42,21 +42,10 @@ export interface FirebaseConfig {
   measurementId?: string;
 }
 
-// User-provided official Firebase Project credentials
-export const DEFAULT_FIREBASE_CONFIG: FirebaseConfig = {
-  apiKey: "AIzaSyDJvL6A0AJT110p_Kp55z6Za6Kf2U41fs0",
-  authDomain: "smartbiz-os-92c8b.firebaseapp.com",
-  projectId: "smartbiz-os-92c8b",
-  storageBucket: "smartbiz-os-92c8b.firebasestorage.app",
-  messagingSenderId: "1074502754400",
-  appId: "1:1074502754400:web:9dc22e13a162379517a305",
-  measurementId: "G-163Q66YT2H"
-};
-
 const FIREBASE_CONFIG_STORAGE_KEY = 'smartbiz_firebase_config_v1';
 
 // Default config from environment, user custom config, or built-in default
-export const getStoredFirebaseConfig = (): FirebaseConfig => {
+export const getStoredFirebaseConfig = (): FirebaseConfig | null => {
   const stored = localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY);
   if (stored) {
     try {
@@ -78,8 +67,7 @@ export const getStoredFirebaseConfig = (): FirebaseConfig => {
     };
   }
 
-  // Return the official default credentials
-  return DEFAULT_FIREBASE_CONFIG;
+  return null;
 };
 
 export const saveFirebaseConfig = (config: FirebaseConfig) => {
@@ -144,9 +132,7 @@ export const COLLECTIONS = {
   USERS: 'users',
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Firebase Authentication Service (Email, Google, Phone)
-// ─────────────────────────────────────────────────────────────────────────────
 export const authService = {
   /**
    * Create a new user with email & password, then set displayName.
@@ -320,9 +306,7 @@ export const authService = {
   },
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Firestore CRUD Service
-// ─────────────────────────────────────────────────────────────────────────────
 const stripUndefined = <T,>(value: T): T => {
   if (Array.isArray(value)) {
     return value.filter(item => item !== undefined).map(stripUndefined) as T;

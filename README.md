@@ -1,169 +1,171 @@
-# SmartBiz OS (Invoicify Pro) 🚀
+# SmartBiz OS
 
-> **Next-Generation Cloud POS, Thermal Receipt Generator & Real-Time Multi-Tenant Business Management Suite**  
-> **Lead Architect & Developer:** **Tanveer**  
-> **Firebase Project:** `smartbiz-os-92c8b`
+SmartBiz OS is a responsive business workspace for products and inventory, customers, receipts, and sales analytics. It is a React + TypeScript single-page app backed by Firebase Authentication and Cloud Firestore.
 
----
+## Contents
 
-## 🌟 Overview
+- [Features](#features)
+- [Requirements](#requirements)
+- [Local setup](#local-setup)
+- [Firebase setup](#firebase-setup)
+- [Using the app](#using-the-app)
+- [Importing JSON](#importing-json)
+- [Data and privacy](#data-and-privacy)
+- [Build and deploy](#build-and-deploy)
+- [Troubleshooting](#troubleshooting)
 
-**SmartBiz OS** is an enterprise-grade, cloud-powered Business Operating System and Point-of-Sale (POS) platform designed for retail, wholesale, pharmacies, supermarkets, and service enterprises. It empowers business owners to manage invoices, thermal receipts, products, inventory, customers, and analytics from any device with real-time Firebase cloud synchronization.
+## Features
 
----
+- Email/password signup with a guided business profile setup, login, and logout.
+- Business-specific product catalog, stock updates, customer directory, receipts, and receipt history.
+- Receipt printing, PDF export, and sharing options.
+- Sales analytics with Chart.js line, bar, and doughnut charts; the sales chart supports 7, 14, 30, and 90 day ranges.
+- Dashboard sales charts, low-stock indicators, outstanding balance reminders, and quick actions.
+- Cross-device Firestore updates for the signed-in business when connected.
+- Product and customer import from JSON files.
+- Public Home, About, Help, Contact, Privacy, Terms, and read-only `/demo` pages.
+- Light and dark themes. The selected theme is remembered in the browser.
+- Escape closes the topmost open dialog, menu, or drawer.
 
-## ✨ Key Features & Capabilities
+## Requirements
 
-### 1. 🖨️ Professional 80mm POS & Thermal Receipt Generator
-- **Multi-Format Receipt Printing**: Support for 80mm thermal receipt format, standard 58mm compact format, and full A4 invoice layouts.
-- **Dynamic QR Code Integration**: Auto-generated QR codes on every receipt for fast verification, customer feedback, and instant digital payments.
-- **Direct Multi-Channel Dispatch**: Send receipts directly to customers via **WhatsApp Direct Link**, **Email**, or **SMS**.
-- **Real-Time Tax & Discount Calculations**: Automated GST/VAT calculation, line-item discounts, custom payment methods (Cash, Card, Bank Transfer, JazzCash, EasyPaisa, UPI).
+- Node.js 20 or newer (Node.js 22 LTS recommended).
+- npm.
+- A Firebase project for Authentication and Cloud Firestore features.
+- Firebase CLI only if you plan to deploy Hosting.
 
-### 2. 🔐 Multi-Provider Firebase Authentication
-- **Continue with Google**: One-click Google OAuth authentication with automatic profile creation.
-- **Email & Password**: Secure enterprise login and registration with validation and profile linking.
-- **Phone SMS OTP Verification**: Integrated Firebase phone auth with invisible reCAPTCHA for OTP verification.
-- **Automatic State Persistence**: Cross-device session persistence powered by Firebase Auth and Firestore.
+## Local setup
 
-### 3. 🏢 Strict Multi-Tenant Data Isolation
-- **Clean Slate for New Users**: When a new business registers, they start with a clean workspace (0 products, 0 receipts, 0 customers) rather than dummy template data.
-- **Cross-Device Recovery**: Logging in from any computer, tablet, or phone immediately pulls your business profile, inventory, and customer database from Cloud Firestore.
-- **Unique Identification**: Every user, business, receipt, product, and customer is assigned a globally unique ID (`users/{uid}`, `businesses/{bizId}`, `receipts/{recId}`, etc.).
-
-### 4. 📦 Inventory & Stock Control
-- Real-time stock decrement upon receipt completion.
-- Low-stock warning indicators and batch tracking.
-- Fast SKU/Barcode search and category filters.
-
-### 5. 👥 Customer Relationship Management (CRM)
-- Customer transaction history and lifetime spend tracking.
-- Quick auto-fill customer details directly on invoice checkout.
-- Direct contact links via phone, email, and WhatsApp.
-
-### 6. 📊 Real-Time Financial & Sales Analytics
-- Interactive revenue charts, top-selling products, and payment breakdown.
-- Daily, weekly, monthly, and yearly revenue tracking.
-- Average order value (AOV) and customer acquisition trends.
-
----
-
-## 🌐 Public & Workspace Navigation Architecture
-
-SmartBiz OS provides a modern UI architecture separating public marketing pages from the authenticated business workspace:
-
-### Public Pages (Unified `PublicNavbar` & `PublicFooter`):
-- **`/`**: Brand Landing Page with hero section, live feature showcase, feature highlights, and interactive demo.
-- **`/about`**: About Us page highlighting the platform mission, vision, and creator (**Tanveer**).
-- **`/help`**: Help Center with categorized FAQs, thermal printer configuration guides, and troubleshooting steps.
-- **`/contact`**: Contact & Support page with inquiry form and direct contact channels.
-- **`/privacy`**: Comprehensive Privacy Policy explaining data storage, Firestore encryption, and user rights.
-- **`/terms`**: Terms & Conditions detailing license terms, usage rules, and SLA.
-- **`/login`**: Multi-provider login & business registration portal.
-
-### Authenticated Workspace (`/app/*`):
-- **`/app`**: Real-time Business Executive Dashboard.
-- **`/app/receipts`**: Receipt History, reprint, share modal, and PDF export.
-- **`/app/receipts/new`**: Fast POS Receipt Builder with live thermal preview.
-- **`/app/products`**: Product & Inventory Manager.
-- **`/app/customers`**: Customer CRM & Ledger.
-- **`/app/analytics`**: Sales & Revenue Intelligence.
-- **`/app/settings`**: Business Profile Customizer (logo, currency, tax rates, thermal printer width, QR configuration).
-
----
-
-## 🛠️ Tech Stack & Architecture
-
-| Technology | Purpose |
-| :--- | :--- |
-| **React 18** + **TypeScript** | High-performance frontend UI with strict type safety |
-| **Vite** | Ultra-fast build tool and development server |
-| **Tailwind CSS** | Custom responsive design system with custom brand palette |
-| **Lucide Icons** | Crisp, scalable SVG iconography |
-| **Firebase App & Auth** | Multi-provider authentication (Google, Phone OTP, Email) |
-| **Cloud Firestore** | Real-time multi-tenant NoSQL database with offline persistence |
-| **Firebase Analytics** | Usage tracking and performance metrics |
-| **Firebase Hosting** | High-speed global CDN deployment with SPA URL rewriting |
-
----
-
-## 📁 Firebase Configuration (`src/firebase.js`)
-
-Firebase is initialized with official production credentials:
-
-```javascript
-import { initializeApp, getApps, getApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
-import { getAuth, GoogleAuthProvider } from "firebase/auth";
-import { getAnalytics, isSupported } from "firebase/analytics";
-
-export const firebaseConfig = {
-  apiKey: "AIzaSyDJvL6A0AJT110p_Kp55z6Za6Kf2U41fs0",
-  authDomain: "smartbiz-os-92c8b.firebaseapp.com",
-  projectId: "smartbiz-os-92c8b",
-  storageBucket: "smartbiz-os-92c8b.firebasestorage.app",
-  messagingSenderId: "1074502754400",
-  appId: "1:1074502754400:web:9dc22e13a162379517a305",
-  measurementId: "G-163Q66YT2H"
-};
-
-export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-export const db = getFirestore(app);
-export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-```
-
-### Firestore Database Schema
-
-- **`users/{uid}`**: Stores user credentials, phone, linked `businessId`, and registration timestamps.
-- **`businesses/{businessId}`**: Stores legal business name, tagline, address, phone, logo URL, currency symbol, default tax rate, and receipt footer text.
-- **`products/{productId}`**: Stores product name, SKU, price, cost price, current stock, category, and `ownerUid` / `businessId`.
-- **`customers/{customerId}`**: Stores customer full name, phone number, email, address, total spent, and invoice count.
-- **`receipts/{receiptId}`**: Stores complete invoice payload, line items, discounts, taxes, payment mode, cashier details, timestamp, and unique invoice number.
-
----
-
-## 🚀 Getting Started
-
-### 1. Prerequisites
-- **Node.js** (v18.0.0 or later recommended)
-- **npm** or **yarn** or **pnpm**
-- **Firebase CLI** (`npm install -g firebase-tools`)
-
-### 2. Installation
 ```bash
-# Clone or navigate to the project directory
-cd Product
-
-# Install dependencies
 npm install
+Copy-Item .env.example .env
 ```
 
-### 3. Run Development Server
+Fill `.env` with your Firebase **Web app** configuration (see [Firebase setup](#firebase-setup)), then run:
+
 ```bash
 npm run dev
 ```
-Open your browser at `http://localhost:5173`.
 
-### 4. Build for Production
+Vite prints the local development URL, usually `http://localhost:5173`.
+
+Check TypeScript and create a production build with:
+
 ```bash
 npm run build
 ```
-The optimized bundle will be generated in the `dist/` directory.
 
-### 5. Deploy to Firebase Hosting
+The output is written to `dist/`.
+
+## Firebase setup
+
+1. Create or select a Firebase project and register a **Web app** in Project settings.
+2. Copy its Web app configuration into `.env`, using the variable names in `.env.example`:
+
+   ```dotenv
+   VITE_FIREBASE_API_KEY=your-web-api-key
+   VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+   VITE_FIREBASE_PROJECT_ID=your-project-id
+   VITE_FIREBASE_STORAGE_BUCKET=your-project.firebasestorage.app
+   VITE_FIREBASE_MESSAGING_SENDER_ID=your-sender-id
+   VITE_FIREBASE_APP_ID=your-web-app-id
+   VITE_FIREBASE_MEASUREMENT_ID=your-measurement-id
+   ```
+
+3. In Firebase Authentication, enable Email/Password. Enable Google or Phone providers only if you want those sign-in methods.
+4. Create a Cloud Firestore database and configure rules that restrict each user's reads and writes to their own business records.
+5. Add your local and production website domains to Firebase Authentication's authorized domains.
+
+The app also supports setting Firebase configuration from its Settings page. Local configuration is stored in that browser only.
+
+### Firebase keys and security
+
+`.env` and `.env.*` are ignored by Git; `.env.example` is a placeholder template. Never add a Firebase Admin SDK private key, service account JSON, or other server secret to this frontend project.
+
+Vite's `VITE_*` values are included in the browser build, so putting a Firebase Web API key in `.env` keeps it out of source control but does **not** make it secret from website visitors. Restrict the Web API key to the required APIs and allowed website referrers. Firestore Security Rules and Authentication must enforce data access. Do not use `allow read, write: if true` on a live database: that grants public access to the database.
+
+## Using the app
+
+### Signup and login
+
+1. Open `/signup`, enter an email and password, then continue to business setup.
+2. Enter owner details and business information, then launch the workspace.
+3. Later, log in with the same email and password. The app loads the business associated with that Firebase account.
+4. If a signup created the Firebase Auth account but business setup did not finish, retry setup with the same email and password to resume it.
+
+### Workspace pages
+
+- `/app`: sales and operational dashboard.
+- `/app/products`: add, edit, search, adjust stock, and import products.
+- `/app/customers`: manage customer details and import customers.
+- `/app/receipts/new`: create a receipt. Unavailable or out-of-stock physical products cannot be sold; service and digital items are not limited by physical stock.
+- `/app/receipts`: browse and manage receipt history.
+- `/app/analytics`: inspect sales, payments, products, and customer charts.
+- `/app/settings`: edit the business profile, branding, currency, and tax defaults.
+- `/demo`: read-only sample Software Company workspace. Demo data is not connected to a user's account.
+
+Use the business switcher in the workspace navbar to change between available business workspaces. Use the theme toggle in the navbar to switch Light/Dark mode.
+
+## Importing JSON
+
+Choose **Import JSON** on the Products or Customers page. A file can contain an array directly or an object with the relevant array property. The importer assigns IDs and business IDs; do not include those fields in the file.
+
+### Products
+
+Required: `name` and numeric `price`. Supported optional values include `sku`, `category`, `type` (`physical`, `service`, or `digital`), `description`, `costPrice`, `taxRate`, `stock`, `lowStockThreshold`, `isAvailable`, `imageUrl`, and `unit`.
+
+```json
+[
+  {
+    "name": "Coffee Beans 1kg",
+    "sku": "COF-001",
+    "category": "Coffee",
+    "type": "physical",
+    "price": 1800,
+    "costPrice": 1250,
+    "stock": 24,
+    "lowStockThreshold": 5,
+    "isAvailable": true,
+    "unit": "bag"
+  }
+]
+```
+
+### Customers
+
+Required: `name`. Supported optional values include `phone`, `email`, `address`, `group` (`Regular`, `VIP`, `Wholesale`, `Corporate`, or `Walk-in`), and `notes`.
+
+```json
+{
+  "customers": [
+    { "name": "Ayesha Khan", "phone": "+923001234567", "email": "ayesha@example.com", "group": "Regular" }
+  ]
+}
+```
+
+Rows without required fields are skipped. An invalid JSON file or a file with no valid rows shows an import error.
+
+## Data and privacy
+
+The workspace caches business records in browser local storage for local persistence. When Firebase is configured and the user is signed in, the app also saves records to Firestore and listens for updates to the current business. A cloud-save error is reported in the app; a browser-local copy does not itself guarantee that a record reached Firestore.
+
+The Firestore data model uses `users/{uid}` for account profiles and collections for `businesses`, `products`, `customers`, and `receipts`. Business-owned records carry a business ID and owner UID. Configure and test rules in Firebase for your actual schema before using real customer or financial data.
+
+## Build and deploy
+
 ```bash
-# Login to your Firebase account (if not already logged in)
+npm run build
 firebase login
-
-# Deploy hosting directly to smartbiz-os-92c8b
+firebase use <your-project-id>
 firebase deploy --only hosting
 ```
 
----
+The repository's `firebase.json` publishes `dist/` and rewrites routes to `index.html` for client-side routing. Set the production `VITE_FIREBASE_*` variables in the environment used to build the site, then build and deploy. Do not commit `.env`.
 
-## 👨‍💻 Author & Credits
+## Troubleshooting
 
-- **Creator & Lead Architect**: **Tanveer**
-- **Platform**: SmartBiz OS (Invoicify Pro)
-- **License**: MIT License & proprietary rights reserved.
+- **Firebase Auth is not initialized:** check that `.env` has the API key, project ID, and app ID, then restart Vite.
+- **Firestore permission error:** review Firestore Rules and confirm the signed-in user has access to their own documents.
+- **Signup says the email already exists:** log in with that account or resume incomplete business setup with the same credentials.
+- **Cloud changes do not appear on another device:** confirm both devices are online, signed into the same Firebase account, and using the same Firebase project.
+- **JSON import rejects rows:** check the required fields and JSON examples above.

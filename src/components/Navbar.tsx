@@ -10,11 +10,9 @@ import {
   Package,
   ChevronDown,
   Check,
-  Sparkles,
   ExternalLink,
   Menu,
   LogOut,
-  Info
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -39,7 +37,9 @@ export const Navbar: React.FC<NavbarProps> = ({
     isFirebaseConnected,
     firebaseProjectId,
     currentUser,
-    logoutUser
+    logoutUser,
+    workspaceBasePath,
+    isDemoMode
   } = useBusiness();
 
   const navigate = useNavigate();
@@ -51,6 +51,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const handleLogout = async () => {
     setIsUserMenuOpen(false);
+    if (isDemoMode) {
+      navigate('/signup');
+      return;
+    }
     await logoutUser();
     navigate('/login');
   };
@@ -82,20 +86,26 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xl font-extrabold tracking-tight text-brand-900">SmartBiz OS</span>
-                <Sparkles className="w-4 h-4 text-brand-500" />
               </div>
               <p className="text-xs text-slate-500 font-medium hidden sm:block">
-                Business Management & Smart Receipts
+                Business Management
               </p>
             </div>
           </Link>
 
           <div className="hidden md:block h-6 w-px bg-slate-200 mx-1"></div>
 
+          {isDemoMode && (
+            <span className="hidden sm:inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-800">
+              Demo
+            </span>
+          )}
+
           {/* Active Business Switcher Dropdown */}
           <div className="relative">
             <button
-              onClick={() => setIsBusinessMenuOpen(!isBusinessMenuOpen)}
+              onClick={() => !isDemoMode && setIsBusinessMenuOpen(!isBusinessMenuOpen)}
+              disabled={isDemoMode}
               className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition-colors text-left border border-slate-200"
             >
               <div className="w-6 h-6 rounded-md bg-brand-900 text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
@@ -186,7 +196,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Quick Add Product */}
           <Link
-            to="/app/products"
+            to={`${workspaceBasePath}/products`}
             className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
           >
             <Package className="w-3.5 h-3.5 text-slate-500" />
@@ -195,7 +205,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Quick Create Receipt (Primary) */}
           <Link
-            to="/app/receipts/new"
+            to={`${workspaceBasePath}/receipts/new`}
             className="px-3.5 py-2 bg-brand-900 hover:bg-brand-800 text-white rounded-xl text-xs font-bold shadow-soft hover:shadow-premium flex items-center gap-1.5 transition-all"
           >
             <Plus className="w-3.5 h-3.5 text-brand-200" />
@@ -251,22 +261,13 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                   {/* Quick Nav Links */}
                   <div className="py-1 px-2">
-                    <Link
-                      to="/about"
-                      onClick={() => setIsUserMenuOpen(false)}
-                      className="w-full px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 rounded-xl flex items-center gap-2"
-                    >
-                      <Info className="w-3.5 h-3.5 text-slate-400" />
-                      <span>About Us &bull; Tanveer</span>
-                    </Link>
 
                     <Link
                       to="/help"
                       onClick={() => setIsUserMenuOpen(false)}
                       className="w-full px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 rounded-xl flex items-center gap-2"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Help Center & Guides</span>
+                      <span>Help & Guides</span>
                     </Link>
 
                     <Link
@@ -279,7 +280,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </Link>
 
                     <Link
-                      to="/app/settings"
+                      to={`${workspaceBasePath}/settings`}
                       onClick={() => setIsUserMenuOpen(false)}
                       className="w-full px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 rounded-xl flex items-center gap-2"
                     >
@@ -295,7 +296,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       className="w-full px-3 py-2.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl flex items-center gap-2 transition-colors"
                     >
                       <LogOut className="w-3.5 h-3.5" />
-                      <span>Log Out of Workspace</span>
+                      <span>{isDemoMode ? 'Exit Demo' : 'Log Out'}</span>
                     </button>
                   </div>
                 </div>

@@ -44,7 +44,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
     suggestions,
     dismissSuggestion,
     completedChecklistCount,
-    totalChecklistCount
+    totalChecklistCount,
+    workspaceBasePath
   } = useBusiness();
 
   const currencySymbol = activeBusiness.currencySymbol || '$';
@@ -157,14 +158,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         <div className="flex items-center gap-2.5">
           <button
-            onClick={() => navigate('/app/products')}
+            onClick={() => navigate(`${workspaceBasePath}/products`)}
             className="px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-1.5 shadow-xs"
           >
             <Package className="w-3.5 h-3.5 text-slate-500" />
             <span>Manage Products</span>
           </button>
           <button
-            onClick={() => navigate('/app/receipts/new')}
+            onClick={() => navigate(`${workspaceBasePath}/receipts/new`)}
             className="px-4 py-2 text-xs font-bold rounded-xl bg-brand-900 hover:bg-brand-800 text-white flex items-center gap-2 shadow-soft hover:shadow-premium transition-all"
           >
             <Plus className="w-4 h-4 text-brand-200" />
@@ -201,11 +202,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
                 <button
                   onClick={() => {
-                    if (sug.actionType === 'add-product') navigate('/app/products');
-                    else if (sug.actionType === 'add-customer') navigate('/app/customers');
-                    else if (sug.actionType === 'create-receipt') navigate('/app/receipts/new');
-                    else if (sug.actionType === 'customize-receipt') navigate('/app/customizer');
-                    else navigate('/app/settings');
+                    if (sug.actionType === 'add-product') navigate(`${workspaceBasePath}/products`);
+                    else if (sug.actionType === 'add-customer') navigate(`${workspaceBasePath}/customers`);
+                    else if (sug.actionType === 'create-receipt') navigate(`${workspaceBasePath}/receipts/new`);
+                    else if (sug.actionType === 'customize-receipt') navigate(`${workspaceBasePath}/settings`);
+                    else navigate(`${workspaceBasePath}/settings`);
                   }}
                   className="px-3 py-1.5 text-xs font-bold text-white bg-brand-900 hover:bg-brand-800 rounded-xl transition-colors"
                 >
@@ -331,7 +332,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
           </div>
           <button
-            onClick={() => navigate('/app/receipts')}
+            onClick={() => navigate(`${workspaceBasePath}/receipts`)}
             className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg text-xs"
           >
             Review Invoices
@@ -437,7 +438,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <p className="text-xs text-slate-500">Latest customer transactions and payment statuses</p>
           </div>
           <button
-            onClick={() => navigate('/app/receipts')}
+            onClick={() => navigate(`${workspaceBasePath}/receipts`)}
             className="text-xs font-bold text-brand-600 hover:text-brand-900 flex items-center gap-1"
           >
             <span>View All ({receipts.length})</span>
@@ -509,7 +510,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               Start generating receipts for your customers. All sales figures and analytics will update dynamically.
             </p>
             <button
-              onClick={() => navigate('/app/receipts/new')}
+              onClick={() => navigate(`${workspaceBasePath}/receipts/new`)}
               className="px-4 py-2 bg-brand-900 text-white font-bold text-xs rounded-xl"
             >
               Generate First Receipt

@@ -37,7 +37,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     completedChecklistCount,
     totalChecklistCount,
     isFirebaseConnected,
-    firebaseProjectId
+    firebaseProjectId,
+    workspaceBasePath
   } = useBusiness();
   useEscapeKey(mobileOpen, onCloseMobile);
 
@@ -46,13 +47,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const navItems = [
     {
-      to: '/app',
+      to: workspaceBasePath,
       end: true,
       label: 'Dashboard',
       icon: <LayoutDashboard className="w-4 h-4" />
     },
     {
-      to: '/app/receipts',
+      to: `${workspaceBasePath}/receipts`,
       end: true,
       label: 'Receipt History',
       icon: <ReceiptIcon className="w-4 h-4" />,
@@ -60,13 +61,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       badgeColor: 'bg-amber-100 text-amber-800'
     },
     {
-      to: '/app/receipts/new',
+      to: `${workspaceBasePath}/receipts/new`,
       end: true,
       label: 'Create Receipt',
       icon: <PlusCircle className="w-4 h-4" />
     },
     {
-      to: '/app/products',
+      to: `${workspaceBasePath}/products`,
       end: true,
       label: 'Products & Services',
       icon: <Package className="w-4 h-4" />,
@@ -74,19 +75,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
       badgeColor: 'bg-rose-100 text-rose-800'
     },
     {
-      to: '/app/customers',
+      to: `${workspaceBasePath}/customers`,
       end: true,
       label: 'Customer Directory',
       icon: <Users className="w-4 h-4" />
     },
     {
-      to: '/app/analytics',
+      to: `${workspaceBasePath}/analytics`,
       end: true,
       label: 'Business Analytics',
       icon: <BarChart3 className="w-4 h-4" />
     },
     {
-      to: '/app/settings',
+      to: `${workspaceBasePath}/settings`,
       end: true,
       label: 'Settings',
       icon: <Settings className="w-4 h-4" />

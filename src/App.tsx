@@ -1,29 +1,29 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useParams, useNavigate } from 'react-router-dom';
 import { BusinessProvider, useBusiness } from './context/BusinessContext';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
-import { BrandLandingPage } from './components/BrandLandingPage';
 import { Login } from './components/Login';
 import { Signup } from './components/Signup';
-import { AboutUs } from './components/AboutUs';
-import { DemoWorkspace } from './components/DemoWorkspace';
-import { HelpCenterView } from './components/HelpCenterView';
-import { ContactView } from './components/ContactView';
-import { PrivacyPolicyView } from './components/PrivacyPolicyView';
-import { TermsView } from './components/TermsView';
-import { NotFoundView } from './components/NotFoundView';
-import { Dashboard } from './components/Dashboard';
-import { ReceiptBuilder } from './components/ReceiptBuilder';
-import { ReceiptHistory } from './components/ReceiptHistory';
-import { ReceiptPreviewModal } from './components/ReceiptPreviewModal';
-import { ShareReceiptModal } from './components/ShareReceiptModal';
-import { ProductManager } from './components/ProductManager';
-import { CustomerManager } from './components/CustomerManager';
-import { AnalyticsView } from './components/AnalyticsView';
-import { BusinessSettingsView } from './components/BusinessSettingsView';
 import { BusinessRegistrationModal } from './components/BusinessRegistrationModal';
 import { ToastContainer } from './components/ToastContainer';
+
+const BrandLandingPage = lazy(() => import('./components/BrandLandingPage').then(module => ({ default: module.BrandLandingPage })));
+const AboutUs = lazy(() => import('./components/AboutUs').then(module => ({ default: module.AboutUs })));
+const HelpCenterView = lazy(() => import('./components/HelpCenterView').then(module => ({ default: module.HelpCenterView })));
+const ContactView = lazy(() => import('./components/ContactView').then(module => ({ default: module.ContactView })));
+const PrivacyPolicyView = lazy(() => import('./components/PrivacyPolicyView').then(module => ({ default: module.PrivacyPolicyView })));
+const TermsView = lazy(() => import('./components/TermsView').then(module => ({ default: module.TermsView })));
+const NotFoundView = lazy(() => import('./components/NotFoundView').then(module => ({ default: module.NotFoundView })));
+const Dashboard = lazy(() => import('./components/Dashboard').then(module => ({ default: module.Dashboard })));
+const ReceiptBuilder = lazy(() => import('./components/ReceiptBuilder').then(module => ({ default: module.ReceiptBuilder })));
+const ReceiptHistory = lazy(() => import('./components/ReceiptHistory').then(module => ({ default: module.ReceiptHistory })));
+const ReceiptPreviewModal = lazy(() => import('./components/ReceiptPreviewModal').then(module => ({ default: module.ReceiptPreviewModal })));
+const ShareReceiptModal = lazy(() => import('./components/ShareReceiptModal').then(module => ({ default: module.ShareReceiptModal })));
+const ProductManager = lazy(() => import('./components/ProductManager').then(module => ({ default: module.ProductManager })));
+const CustomerManager = lazy(() => import('./components/CustomerManager').then(module => ({ default: module.CustomerManager })));
+const AnalyticsView = lazy(() => import('./components/AnalyticsView').then(module => ({ default: module.AnalyticsView })));
+const BusinessSettingsView = lazy(() => import('./components/BusinessSettingsView').then(module => ({ default: module.BusinessSettingsView })));
 
 // Auth Guard: Redirects to /login if no user session is active
 const RequireAuth: React.FC = () => {
@@ -36,7 +36,6 @@ const RequireAuth: React.FC = () => {
         <div className="text-center space-y-4">
           <div className="w-12 h-12 border-4 border-brand-200 border-t-brand-900 rounded-full animate-spin mx-auto" />
           <p className="text-sm font-semibold text-slate-600">Loading your workspace...</p>
-          <p className="text-xs text-slate-400">Connecting to Google Firebase & Cloud Firestore</p>
         </div>
       </div>
     );
@@ -56,14 +55,15 @@ const AppLayout: React.FC = () => {
   const [shareReceiptId, setShareReceiptId] = useState<string | null>(null);
 
   const navigate = useNavigate();
+  const { workspaceBasePath, isDemoMode } = useBusiness();
 
   return (
     <div className="min-h-screen bg-slate-50/80 flex flex-col font-sans">
       {/* Top Fixed Navbar */}
       <Navbar
         onToggleMobileSidebar={() => setMobileSidebarOpen(!mobileSidebarOpen)}
-        onOpenSuggestions={() => {}}
-        onOpenFirebaseSync={() => navigate('/app/settings')}
+        onOpenSuggestions={() => { }}
+        onOpenFirebaseSync={() => navigate(`${workspaceBasePath}/settings`)}
       />
 
       {/* Main Body */}
@@ -71,35 +71,35 @@ const AppLayout: React.FC = () => {
         <Sidebar
           mobileOpen={mobileSidebarOpen}
           onCloseMobile={() => setMobileSidebarOpen(false)}
-          onOpenSuggestions={() => {}}
-          onOpenFirebaseSync={() => navigate('/app/settings')}
+          onOpenSuggestions={() => { }}
+          onOpenFirebaseSync={() => navigate(`${workspaceBasePath}/settings`)}
         />
 
         <main className="flex-1 min-w-0 pb-16">
-          <Outlet context={{ 
+          <Outlet context={{
             openReceipt: (id: string) => setActiveReceiptId(id),
             openShare: (id: string) => setShareReceiptId(id),
-            openFirebase: () => navigate('/app/settings')
+            openFirebase: () => navigate(`${workspaceBasePath}/settings`)
           }} />
         </main>
       </div>
 
       {/* Global Modals & Drawers */}
-      <BusinessRegistrationModal />
+      {!isDemoMode && <BusinessRegistrationModal />}
 
-      <ReceiptPreviewModal
+      {activeReceiptId && <ReceiptPreviewModal
         receiptId={activeReceiptId}
         onClose={() => setActiveReceiptId(null)}
         onOpenShareModal={(id) => {
           setActiveReceiptId(null);
           setShareReceiptId(id);
         }}
-      />
+      />}
 
-      <ShareReceiptModal
+      {shareReceiptId && <ShareReceiptModal
         receiptId={shareReceiptId}
         onClose={() => setShareReceiptId(null)}
-      />
+      />}
 
       {/* Global Toast Alerts */}
       <ToastContainer />
@@ -145,6 +145,7 @@ const BusinessSettingsRoute: React.FC = () => {
 const SingleReceiptRoute: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { workspaceBasePath } = useBusiness();
   const [shareId, setShareId] = useState<string | null>(null);
 
   return (
@@ -152,7 +153,7 @@ const SingleReceiptRoute: React.FC = () => {
       <ReceiptHistoryRoute />
       <ReceiptPreviewModal
         receiptId={id || null}
-        onClose={() => navigate('/app/receipts')}
+        onClose={() => navigate(`${workspaceBasePath}/receipts`)}
         onOpenShareModal={(sid) => setShareId(sid)}
       />
       <ShareReceiptModal
@@ -270,7 +271,8 @@ const TermsRoute: React.FC = () => {
 export function App() {
   return (
     <BusinessProvider>
-        <BrowserRouter>
+      <BrowserRouter>
+        <Suspense fallback={<div className="min-h-screen grid place-items-center bg-slate-50 text-slate-600 text-sm">Loading page…</div>}>
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<LandingRoute />} />
@@ -278,7 +280,7 @@ export function App() {
             <Route path="/signup" element={<SignupRoute />} />
             <Route path="/login" element={<LoginRoute />} />
             <Route path="/about" element={<AboutRoute />} />
-            <Route path="/demo" element={<DemoWorkspace />} />
+            <Route path="/demo/*" element={<DemoApp />} />
             <Route path="/help" element={<HelpRoute />} />
             <Route path="/contact" element={<ContactRoute />} />
             <Route path="/privacy" element={<PrivacyRoute />} />
@@ -301,9 +303,27 @@ export function App() {
             {/* Unknown paths get a branded not-found page */}
             <Route path="*" element={<NotFoundView />} />
           </Routes>
-        </BrowserRouter>
+        </Suspense>
+      </BrowserRouter>
     </BusinessProvider>
   );
 }
+
+const DemoApp: React.FC = () => (
+  <BusinessProvider demoMode>
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route index element={<DashboardRoute />} />
+        <Route path="receipts" element={<ReceiptHistoryRoute />} />
+        <Route path="receipts/new" element={<ReceiptBuilderRoute />} />
+        <Route path="receipts/:id" element={<SingleReceiptRoute />} />
+        <Route path="products" element={<ProductManager />} />
+        <Route path="customers" element={<CustomerManagerRoute />} />
+        <Route path="analytics" element={<AnalyticsView />} />
+        <Route path="settings" element={<BusinessSettingsRoute />} />
+      </Route>
+    </Routes>
+  </BusinessProvider>
+);
 
 export default App;

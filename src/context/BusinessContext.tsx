@@ -34,6 +34,8 @@ export type ActiveView =
   | 'settings';
 
 interface BusinessContextType {
+  isDemoMode: boolean;
+  workspaceBasePath: string;
   // Navigation & View
   currentView: ActiveView;
   setCurrentView: (view: ActiveView) => void;
@@ -124,18 +126,19 @@ const STORAGE_KEYS = {
   HAS_SEEN_LANDING: 'smartbiz_seen_landing_v2',
 };
 
-export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: boolean }> = ({ children, demoMode = false }) => {
   const [currentView, setCurrentView] = useState<ActiveView>('dashboard');
   const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [isQuickPreviewModalOpen, setIsQuickPreviewModalOpen] = useState(false);
 
   // Auth loading state
-  const [authLoading, setAuthLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(!demoMode);
   const registrationInProgressRef = useRef(false);
 
   // Users State — start empty; demo users only load on explicit reset
   const [users, setUsers] = useState<UserAccount[]>(() => {
+    if (demoMode) return INITIAL_USERS.map(user => ({ ...user, password: undefined }));
     const saved = localStorage.getItem(STORAGE_KEYS.USERS);
     if (saved) {
       try {
@@ -149,6 +152,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Current logged in user ID
   const [currentUserId, setCurrentUserId] = useState<string | null>(() => {
+    if (demoMode) return INITIAL_USERS[0]?.id || null;
     const saved = localStorage.getItem(STORAGE_KEYS.CURRENT_USER_ID);
     return saved || null;
   });
@@ -160,11 +164,12 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [users, currentUserId]);
 
   // Firebase State (Auto-initialized with user's official config)
-  const [isFirebaseConnected, setIsFirebaseConnected] = useState<boolean>(true);
-  const [firebaseProjectId, setFirebaseProjectId] = useState<string | null>('smartbiz-os-92c8b');
+  const [isFirebaseConnected, setIsFirebaseConnected] = useState<boolean>(!demoMode);
+  const [firebaseProjectId, setFirebaseProjectId] = useState<string | null>(demoMode ? null : 'smartbiz-os-92c8b');
 
   // Businesses State
   const [businesses, setBusinesses] = useState<BusinessProfile[]>(() => {
+    if (demoMode) return [INITIAL_BUSINESS];
     const saved = localStorage.getItem(STORAGE_KEYS.BUSINESSES);
     if (saved) {
       try {
@@ -178,6 +183,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Active business ID
   const [activeBusinessId, setActiveBusinessIdState] = useState<string>(() => {
+    if (demoMode) return INITIAL_BUSINESS.id;
     const saved = localStorage.getItem(STORAGE_KEYS.ACTIVE_ID);
     if (saved && businesses.some(b => b.id === saved)) {
       return saved;
@@ -194,6 +200,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Products
   const [allProducts, setAllProducts] = useState<Product[]>(() => {
+    if (demoMode) return INITIAL_PRODUCTS;
     const saved = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
     if (saved) {
       try {
@@ -207,6 +214,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Customers
   const [allCustomers, setAllCustomers] = useState<Customer[]>(() => {
+    if (demoMode) return INITIAL_CUSTOMERS;
     const saved = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
     if (saved) {
       try {
@@ -220,6 +228,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Receipts
   const [allReceipts, setAllReceipts] = useState<Receipt[]>(() => {
+    if (demoMode) return INITIAL_RECEIPTS;
     const saved = localStorage.getItem(STORAGE_KEYS.RECEIPTS);
     if (saved) {
       try {
@@ -233,6 +242,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Dismissed suggestions
   const [dismissedSuggestionIds, setDismissedSuggestionIds] = useState<string[]>(() => {
+    if (demoMode) return [];
     const saved = localStorage.getItem(STORAGE_KEYS.DISMISSED_SUGGESTIONS);
     return saved ? JSON.parse(saved) : [];
   });
@@ -249,8 +259,9 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }, 4500);
   }, []);
 
-  const trackCloudWrite = (write: Promise<boolean>, label: string) => {
-    void write.then(saved => {
+  const trackCloudWrite = (write: () => Promise<boolean>, label: string) => {
+    if (demoMode) return;
+    void write().then(saved => {
       if (!saved) {
         addToast({
           type: 'error',
@@ -276,10 +287,11 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Firebase Initialization & Real-Time Sync
   // ─────────────────────────────────────────────────────
   useEffect(() => {
+    if (demoMode) return;
     const storedCfg = getStoredFirebaseConfig();
     const { isConnected } = initializeFirebase(storedCfg);
     setIsFirebaseConnected(isConnected);
-    if (isConnected) {
+    if (isConnected && storedCfg) {
       setFirebaseProjectId(storedCfg.projectId);
     }
 
@@ -307,6 +319,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Keep this account's workspace live across devices while signed in.
   useEffect(() => {
+    if (demoMode) return;
     const businessId = currentUser?.businessId;
     if (!businessId) return;
     return firestoreService.subscribeBusinessData(businessId, {
@@ -321,10 +334,12 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Persist to localStorage
   useEffect(() => {
+    if (demoMode) return;
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
   }, [users]);
 
   useEffect(() => {
+    if (demoMode) return;
     if (currentUserId) {
       localStorage.setItem(STORAGE_KEYS.CURRENT_USER_ID, currentUserId);
     } else {
@@ -333,26 +348,32 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [currentUserId]);
 
   useEffect(() => {
+    if (demoMode) return;
     localStorage.setItem(STORAGE_KEYS.BUSINESSES, JSON.stringify(businesses));
   }, [businesses]);
 
   useEffect(() => {
+    if (demoMode) return;
     localStorage.setItem(STORAGE_KEYS.ACTIVE_ID, activeBusinessId);
   }, [activeBusinessId]);
 
   useEffect(() => {
+    if (demoMode) return;
     localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(allProducts));
   }, [allProducts]);
 
   useEffect(() => {
+    if (demoMode) return;
     localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(allCustomers));
   }, [allCustomers]);
 
   useEffect(() => {
+    if (demoMode) return;
     localStorage.setItem(STORAGE_KEYS.RECEIPTS, JSON.stringify(allReceipts));
   }, [allReceipts]);
 
   useEffect(() => {
+    if (demoMode) return;
     localStorage.setItem(STORAGE_KEYS.DISMISSED_SUGGESTIONS, JSON.stringify(dismissedSuggestionIds));
   }, [dismissedSuggestionIds]);
 
@@ -556,6 +577,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     userData: { fullName: string; phone: string; email: string; password?: string },
     businessData: Omit<BusinessProfile, 'id' | 'createdAt'>
   ): Promise<string> => {
+    if (demoMode) throw new Error('Account creation is disabled in the interactive demo.');
     if (!firestoreService.isReady()) {
       throw new Error('Account services are unavailable. Please try again when Firebase is connected.');
     }
@@ -641,6 +663,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
   // Firebase connect
   const connectFirebase = async (config: FirebaseConfig): Promise<boolean> => {
+    if (demoMode) return false;
     try {
       const { isConnected } = initializeFirebase(config);
       if (isConnected) {
@@ -667,6 +690,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const disconnectFirebase = () => {
+    if (demoMode) return;
     clearFirebaseConfig();
     setIsFirebaseConnected(false);
     setFirebaseProjectId(null);
@@ -678,6 +702,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const syncToCloud = async (): Promise<{ success: boolean; count: number; error?: string }> => {
+    if (demoMode) return { success: false, count: 0, error: 'Cloud sync is disabled in the demo.' };
     const res = await firestoreService.syncLocalToCloud({
       businesses: [{ ...activeBusiness, ownerUid: currentUser?.firebaseUid }],
       products: products.map(product => ({ ...product, ownerUid: currentUser?.firebaseUid })),
@@ -701,6 +726,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const syncFromCloud = async (): Promise<boolean> => {
+    if (demoMode) return false;
     const cloudData = await firestoreService.fetchAllForBusiness(activeBusiness.id);
     if (cloudData) {
       if (cloudData.business) {
@@ -732,7 +758,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setActiveBusinessIdState(newId);
     
     // Cloud sync
-    trackCloudWrite(firestoreService.saveBusiness({ ...newBusiness, ownerUid: currentUser?.firebaseUid }), 'Business profile');
+    trackCloudWrite(() => firestoreService.saveBusiness({ ...newBusiness, ownerUid: currentUser?.firebaseUid }), 'Business profile');
 
     addToast({
       type: 'success',
@@ -754,7 +780,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     if (updatedBiz) {
       const finalBiz = updatedBiz as BusinessProfile;
-      trackCloudWrite(firestoreService.saveBusiness({ ...finalBiz, ownerUid: currentUser?.firebaseUid }), 'Business profile');
+      trackCloudWrite(() => firestoreService.saveBusiness({ ...finalBiz, ownerUid: currentUser?.firebaseUid }), 'Business profile');
     }
 
     addToast({
@@ -782,7 +808,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     if (updatedBiz) {
       const finalBiz = updatedBiz as BusinessProfile;
-      trackCloudWrite(firestoreService.saveBusiness({ ...finalBiz, ownerUid: currentUser?.firebaseUid }), 'Business branding');
+      trackCloudWrite(() => firestoreService.saveBusiness({ ...finalBiz, ownerUid: currentUser?.firebaseUid }), 'Business branding');
     }
 
     addToast({
@@ -879,7 +905,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       updatedAt: new Date().toISOString()
     };
     setAllProducts(prev => [newProduct, ...prev]);
-    trackCloudWrite(firestoreService.saveProduct({ ...newProduct, ownerUid: currentUser?.firebaseUid }), 'Product');
+    trackCloudWrite(() => firestoreService.saveProduct({ ...newProduct, ownerUid: currentUser?.firebaseUid }), 'Product');
     addToast({
       type: 'success',
       title: 'Product Added',
@@ -903,7 +929,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
     if (updatedProd) {
       const finalProd = updatedProd as Product;
-      trackCloudWrite(firestoreService.saveProduct({ ...finalProd, ownerUid: currentUser?.firebaseUid }), 'Product');
+      trackCloudWrite(() => firestoreService.saveProduct({ ...finalProd, ownerUid: currentUser?.firebaseUid }), 'Product');
     }
     addToast({
       type: 'success',
@@ -914,7 +940,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const deleteProduct = (id: string) => {
     setAllProducts(prev => prev.filter(p => p.id !== id));
-    trackCloudWrite(firestoreService.deleteProduct(id), 'Product deletion');
+    trackCloudWrite(() => firestoreService.deleteProduct(id), 'Product deletion');
     addToast({
       type: 'info',
       title: 'Product Removed',
@@ -938,7 +964,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
     if (updatedProd) {
       const finalProd = updatedProd as Product;
-      trackCloudWrite(firestoreService.saveProduct({ ...finalProd, ownerUid: currentUser?.firebaseUid }), 'Product stock update');
+      trackCloudWrite(() => firestoreService.saveProduct({ ...finalProd, ownerUid: currentUser?.firebaseUid }), 'Product stock update');
     }
   };
 
@@ -951,7 +977,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       createdAt: new Date().toISOString()
     };
     setAllCustomers(prev => [newCustomer, ...prev]);
-    trackCloudWrite(firestoreService.saveCustomer({ ...newCustomer, ownerUid: currentUser?.firebaseUid }), 'Customer');
+    trackCloudWrite(() => firestoreService.saveCustomer({ ...newCustomer, ownerUid: currentUser?.firebaseUid }), 'Customer');
     addToast({
       type: 'success',
       title: 'Customer Registered',
@@ -971,7 +997,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
     if (updatedCust) {
       const finalCust = updatedCust as Customer;
-      trackCloudWrite(firestoreService.saveCustomer({ ...finalCust, ownerUid: currentUser?.firebaseUid }), 'Customer');
+      trackCloudWrite(() => firestoreService.saveCustomer({ ...finalCust, ownerUid: currentUser?.firebaseUid }), 'Customer');
     }
     addToast({
       type: 'success',
@@ -982,7 +1008,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const deleteCustomer = (id: string) => {
     setAllCustomers(prev => prev.filter(c => c.id !== id));
-    trackCloudWrite(firestoreService.deleteCustomer(id), 'Customer deletion');
+    trackCloudWrite(() => firestoreService.deleteCustomer(id), 'Customer deletion');
     addToast({
       type: 'info',
       title: 'Customer Deleted',
@@ -1011,7 +1037,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     updateBrandingSettings({ nextReceiptNumber: currentNum + 1 });
 
     setAllReceipts(prev => [newReceipt, ...prev]);
-    trackCloudWrite(firestoreService.saveReceipt({ ...newReceipt, ownerUid: currentUser?.firebaseUid }), 'Receipt');
+    trackCloudWrite(() => firestoreService.saveReceipt({ ...newReceipt, ownerUid: currentUser?.firebaseUid }), 'Receipt');
 
     addToast({
       type: 'success',
@@ -1033,7 +1059,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
     if (updatedRec) {
       const finalRec = updatedRec as Receipt;
-      trackCloudWrite(firestoreService.saveReceipt({ ...finalRec, ownerUid: currentUser?.firebaseUid }), 'Receipt');
+      trackCloudWrite(() => firestoreService.saveReceipt({ ...finalRec, ownerUid: currentUser?.firebaseUid }), 'Receipt');
     }
     addToast({
       type: 'success',
@@ -1044,7 +1070,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const deleteReceipt = (id: string) => {
     setAllReceipts(prev => prev.filter(r => r.id !== id));
-    trackCloudWrite(firestoreService.deleteReceipt(id), 'Receipt deletion');
+    trackCloudWrite(() => firestoreService.deleteReceipt(id), 'Receipt deletion');
     addToast({
       type: 'info',
       title: 'Receipt Deleted',
@@ -1069,7 +1095,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
     if (updatedRec) {
       const finalRec = updatedRec as Receipt;
-      trackCloudWrite(firestoreService.saveReceipt({ ...finalRec, ownerUid: currentUser?.firebaseUid }), 'Receipt payment status');
+      trackCloudWrite(() => firestoreService.saveReceipt({ ...finalRec, ownerUid: currentUser?.firebaseUid }), 'Receipt payment status');
     }
     addToast({
       type: 'success',
@@ -1191,6 +1217,8 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   return (
     <BusinessContext.Provider
       value={{
+        isDemoMode: demoMode,
+        workspaceBasePath: demoMode ? '/demo' : '/app',
         currentView,
         setCurrentView,
         selectedReceiptId,

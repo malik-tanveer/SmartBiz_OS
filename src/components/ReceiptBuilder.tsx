@@ -45,7 +45,8 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
     customers, 
     addCustomer, 
     createReceipt,
-    addToast
+    addToast,
+    workspaceBasePath
   } = useBusiness();
 
   const branding = activeBusiness.brandingSettings;
@@ -397,7 +398,7 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
 
         <div className="flex items-center gap-3">
           <button
-            onClick={() => navigate('/app/receipts')}
+            onClick={() => navigate(`${workspaceBasePath}/receipts`)}
             className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors"
           >
             Cancel

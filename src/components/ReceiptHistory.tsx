@@ -32,7 +32,8 @@ export const ReceiptHistory: React.FC<ReceiptHistoryProps> = ({
     activeBusiness, 
     receipts, 
     deleteReceipt, 
-    markReceiptStatus 
+    markReceiptStatus,
+    workspaceBasePath
   } = useBusiness();
 
   const currencySymbol = activeBusiness.currencySymbol || '$';
@@ -107,7 +108,7 @@ export const ReceiptHistory: React.FC<ReceiptHistoryProps> = ({
         </div>
 
         <button
-          onClick={() => navigate('/app/receipts/new')}
+          onClick={() => navigate(`${workspaceBasePath}/receipts/new`)}
           className="px-4 py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-soft hover:shadow-premium flex items-center gap-2 transition-all self-start sm:self-auto"
         >
           <Plus className="w-4 h-4 text-brand-200" />

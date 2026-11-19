@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useBusiness } from '../context/BusinessContext';
 import { ThemeToggle } from './ThemeToggle';
@@ -10,7 +10,6 @@ import {
   LayoutDashboard, 
   LogOut, 
   User, 
-  Sparkles,
   UserPlus
 } from 'lucide-react';
 
@@ -19,6 +18,13 @@ export const PublicNavbar: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
   useEscapeKey(mobileMenuOpen, () => setMobileMenuOpen(false));
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [mobileMenuOpen]);
 
   const navLinks = [
     { label: 'Home', path: '/' },
@@ -36,7 +42,7 @@ export const PublicNavbar: React.FC = () => {
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         {/* Left: Brand Identity */}
-        <Link to="/" className="flex items-center gap-3 group">
+        <Link to="/" className="flex items-center gap-1 group">
           <img 
             src="/brand-logo.jpg" 
             alt="SmartBiz OS" 
@@ -45,10 +51,9 @@ export const PublicNavbar: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xl font-extrabold tracking-tight text-brand-900">SmartBiz OS</span>
-              <Sparkles className="w-4 h-4 text-brand-500" />
             </div>
             <p className="text-xs text-slate-500 font-medium hidden sm:block">
-              Business Management & Smart Receipts
+              Business Management
             </p>
           </div>
         </Link>
@@ -79,7 +84,7 @@ export const PublicNavbar: React.FC = () => {
           {currentUser ? (
             <div className="flex items-center gap-3">
               {/* Logged-in User Name & Email */}
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl">
+              {/* <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl">
                 <div className="w-7 h-7 rounded-lg bg-brand-100 text-brand-900 flex items-center justify-center shrink-0">
                   <User className="w-4 h-4" />
                 </div>
@@ -91,7 +96,7 @@ export const PublicNavbar: React.FC = () => {
                     {currentUser.email}
                   </p>
                 </div>
-              </div>
+              </div> */}
 
               <Link
                 to="/app"
@@ -132,56 +137,71 @@ export const PublicNavbar: React.FC = () => {
         {/* Mobile Hamburger Toggle */}
         <div className="flex sm:hidden items-center gap-2">
           <ThemeToggle />
-          {currentUser ? (
-            <Link
-              to="/app"
-              className="px-3 py-1.5 bg-brand-900 text-white rounded-lg text-xs font-bold"
-            >
-              Dashboard
-            </Link>
-          ) : (
-            <Link
-              to="/login"
-              className="px-3 py-1.5 bg-brand-50 text-brand-900 rounded-lg text-xs font-bold"
-            >
-              Login Here
-            </Link>
-          )}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 text-slate-600 hover:text-brand-900 rounded-lg border border-slate-200"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-brand-300 hover:text-brand-900"
             aria-label="Toggle navigation"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="public-mobile-drawer"
           >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            <Menu className="h-5 w-5" />
           </button>
         </div>
       </div>
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="sm:hidden border-t border-slate-200 bg-white px-4 pt-3 pb-6 space-y-3 animate-in fade-in slide-in-from-top-2">
-          <nav className="flex flex-col space-y-1">
+        <div className="sm:hidden fixed inset-0 z-[60]">
+          <button
+            type="button"
+            aria-label="Close menu"
+            tabIndex={-1}
+            onClick={() => setMobileMenuOpen(false)}
+            className="absolute inset-0 h-full w-full cursor-default bg-slate-950/55 backdrop-blur-md animate-in fade-in duration-200"
+          />
+          <aside
+            id="public-mobile-drawer"
+            aria-label="Mobile navigation"
+            className="absolute right-0 top-0 flex h-[100dvh] w-[min(22rem,88vw)] flex-col overflow-y-auto border-l border-slate-200 bg-white px-5 pb-6 pt-5 shadow-2xl animate-in slide-in-from-right duration-300"
+          >
+            <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4">
+              <Link to="/" onClick={() => setMobileMenuOpen(false)} className="flex min-w-0 items-center gap-2.5">
+                <img src="/brand-logo.jpg" alt="" className="h-10 w-10 shrink-0 rounded-xl border border-slate-100 object-contain" />
+                <span className="truncate text-base font-extrabold tracking-tight text-brand-900">SmartBiz OS</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="ml-3 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                aria-label="Close navigation menu"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Explore</p>
+            <nav className="flex flex-col gap-1.5">
             {navLinks.map((link) => (
               <Link
                 key={link.path}
                 to={link.path}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`px-3 py-2.5 rounded-xl text-sm font-bold ${
+                className={`flex items-center justify-between rounded-xl px-3.5 py-3 text-sm transition-colors ${
                   isActive(link.path)
-                    ? 'text-brand-900 bg-brand-50 font-extrabold'
-                    : 'text-slate-700 hover:bg-slate-50'
+                    ? 'border border-brand-100 bg-brand-50 font-bold text-brand-900'
+                    : 'font-semibold text-slate-700 hover:bg-slate-50'
                 }`}
               >
                 {link.label}
+                <ArrowRight className={`h-4 w-4 ${isActive(link.path) ? 'text-brand-600' : 'text-slate-300'}`} />
               </Link>
             ))}
-          </nav>
+            </nav>
 
-          <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
+            <div className="mt-6 border-t border-slate-100 pt-5">
             {currentUser ? (
               <>
-                {/* Mobile Logged-in User Info */}
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-2.5">
+                <div className="mb-3 flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
                   <div className="w-8 h-8 rounded-lg bg-brand-100 text-brand-900 flex items-center justify-center shrink-0">
                     <User className="w-4 h-4" />
                   </div>
@@ -198,7 +218,7 @@ export const PublicNavbar: React.FC = () => {
                 <Link
                   to="/app"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full py-2.5 bg-brand-900 text-white font-bold rounded-xl text-sm text-center flex items-center justify-center gap-2"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-900 py-3 text-sm font-bold text-white shadow-soft transition hover:bg-brand-800"
                 >
                   <LayoutDashboard className="w-4 h-4" />
                   <span>Open Business Dashboard</span>
@@ -208,7 +228,7 @@ export const PublicNavbar: React.FC = () => {
                     setMobileMenuOpen(false);
                     logoutUser();
                   }}
-                  className="w-full py-2 text-rose-600 text-xs font-bold hover:bg-rose-50 rounded-xl"
+                  className="mt-2 w-full rounded-xl border border-slate-200 py-3 text-sm font-semibold text-rose-600 transition hover:border-rose-200 hover:bg-rose-50"
                 >
                   Log Out
                 </button>
@@ -218,21 +238,23 @@ export const PublicNavbar: React.FC = () => {
                 <Link
                   to="/signup"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full py-2.5 bg-brand-900 text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-900 py-3 text-sm font-bold text-white shadow-soft transition hover:bg-brand-800"
                 >
                   <UserPlus className="w-4 h-4 text-brand-200" />
-                  <span>Signup Here</span>
+                  <span>Create an Account</span>
                 </Link>
                 <Link
                   to="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full py-2 text-center text-slate-700 text-xs font-bold hover:bg-slate-100 rounded-xl border border-slate-200"
+                  className="mt-2 block w-full rounded-xl border border-slate-200 py-3 text-center text-sm font-bold text-slate-700 transition hover:bg-slate-50"
                 >
-                  Login Here
+                  Log In
                 </Link>
               </>
             )}
-          </div>
+            </div>
+            <div className="mt-auto pt-8 text-center text-[11px] text-slate-400">Business management, made simple.</div>
+          </aside>
         </div>
       )}
     </header>
