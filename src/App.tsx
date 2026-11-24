@@ -15,6 +15,7 @@ const ContactView = lazy(() => import('./components/ContactView').then(module =>
 const PrivacyPolicyView = lazy(() => import('./components/PrivacyPolicyView').then(module => ({ default: module.PrivacyPolicyView })));
 const TermsView = lazy(() => import('./components/TermsView').then(module => ({ default: module.TermsView })));
 const NotFoundView = lazy(() => import('./components/NotFoundView').then(module => ({ default: module.NotFoundView })));
+const JoinTeam = lazy(() => import('./components/JoinTeam').then(module => ({ default: module.JoinTeam })));
 const Dashboard = lazy(() => import('./components/Dashboard').then(module => ({ default: module.Dashboard })));
 const ReceiptBuilder = lazy(() => import('./components/ReceiptBuilder').then(module => ({ default: module.ReceiptBuilder })));
 const ReceiptHistory = lazy(() => import('./components/ReceiptHistory').then(module => ({ default: module.ReceiptHistory })));
@@ -138,6 +139,8 @@ const CustomerManagerRoute: React.FC = () => {
 
 const BusinessSettingsRoute: React.FC = () => {
   const { openFirebase } = useOutletContext<OutletContextType>();
+  const { currentUser } = useBusiness();
+  if (currentUser?.role !== 'owner') return <Navigate to="/app" replace />;
   return <BusinessSettingsView onOpenFirebaseSync={openFirebase} />;
 };
 
@@ -278,6 +281,7 @@ export function App() {
             <Route path="/" element={<LandingRoute />} />
             <Route path="/register" element={<SignupRoute />} />
             <Route path="/signup" element={<SignupRoute />} />
+            <Route path="/join/:invitationId" element={<JoinTeam />} />
             <Route path="/login" element={<LoginRoute />} />
             <Route path="/about" element={<AboutRoute />} />
             <Route path="/demo/*" element={<DemoApp />} />

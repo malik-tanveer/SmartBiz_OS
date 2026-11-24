@@ -33,8 +33,10 @@ export const ReceiptHistory: React.FC<ReceiptHistoryProps> = ({
     receipts, 
     deleteReceipt, 
     markReceiptStatus,
-    workspaceBasePath
+    workspaceBasePath,
+    currentUser
   } = useBusiness();
+  const canManageReceipts = currentUser?.role !== 'employee';
 
   const currencySymbol = activeBusiness.currencySymbol || '$';
 
@@ -235,7 +237,7 @@ export const ReceiptHistory: React.FC<ReceiptHistoryProps> = ({
                       {r.paymentMethod}
                     </td>
                     <td className="py-4 px-4">
-                      <button
+                      {canManageReceipts ? <button
                         onClick={() => {
                           const nextStatus = r.paymentStatus === 'Paid' ? 'Pending' : 'Paid';
                           markReceiptStatus(r.id, nextStatus);
@@ -250,7 +252,7 @@ export const ReceiptHistory: React.FC<ReceiptHistoryProps> = ({
                         title="Click to toggle Paid/Pending"
                       >
                         {r.paymentStatus}
-                      </button>
+                      </button> : <span className="text-xs text-slate-600">{r.paymentStatus}</span>}
                     </td>
                     <td className="py-4 px-4 text-right font-mono font-bold text-slate-900 text-sm">
                       {currencySymbol}{r.grandTotal.toFixed(2)}
@@ -271,7 +273,7 @@ export const ReceiptHistory: React.FC<ReceiptHistoryProps> = ({
                         >
                           <Share2 className="w-4 h-4" />
                         </button>
-                        <button
+                        {canManageReceipts && <button
                           onClick={() => {
                             if (confirm(`Delete receipt #${r.receiptNumber}?`)) {
                               deleteReceipt(r.id);
@@ -281,7 +283,7 @@ export const ReceiptHistory: React.FC<ReceiptHistoryProps> = ({
                           title="Delete Receipt Record"
                         >
                           <Trash2 className="w-4 h-4" />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>

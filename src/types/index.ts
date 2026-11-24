@@ -31,7 +31,37 @@ export interface UserAccount {
   password?: string;
   phone: string;
   businessId: string;
-  role: 'owner' | 'manager';
+  role: 'owner' | 'manager' | 'employee';
+  invitationId?: string;
+  createdAt: string;
+}
+
+export type TeamRole = 'manager' | 'employee';
+
+export interface TeamInvitation {
+  id: string;
+  businessId: string;
+  businessName: string;
+  fullName: string;
+  email: string;
+  role: TeamRole;
+  status: 'pending' | 'accepted' | 'revoked';
+  createdByUid: string;
+  createdAt: string;
+  acceptedUid?: string;
+}
+
+export interface BusinessActivity {
+  id: string;
+  businessId: string;
+  actorUid: string;
+  actorName: string;
+  actorRole: UserAccount['role'];
+  action: string;
+  targetType: 'product' | 'customer' | 'receipt' | 'business';
+  targetId: string;
+  targetName: string;
+  details?: string;
   createdAt: string;
 }
 

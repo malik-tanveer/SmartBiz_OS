@@ -44,7 +44,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     isDemoMode,
     pendingCloudWriteCount,
     isSyncingCloudWrites,
-    retryCloudWrites
+    retryCloudWrites,
+    currentUser
   } = useBusiness();
   useEscapeKey(mobileOpen, onCloseMobile);
   const mobileDrawerRef = useRef<HTMLDivElement>(null);
@@ -110,7 +111,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Settings',
       icon: <Settings className="w-4 h-4" />
     }
-  ];
+  ].filter(item => item.label !== 'Settings' || currentUser?.role === 'owner');
 
   const sidebarContent = (
     <div className="h-full flex flex-col justify-between p-4 bg-white border-r border-slate-200">

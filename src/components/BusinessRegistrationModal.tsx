@@ -4,7 +4,7 @@ import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useNavigate } from 'react-router-dom';
 import { useBusiness } from '../context/BusinessContext';
 import { BUSINESS_CATEGORIES, CURRENCY_OPTIONS, DEFAULT_BRANDING_SETTINGS } from '../data/categories';
-import { BusinessCategory } from '../types';
+import { BusinessCategory, TeamRole } from '../types';
 import confetti from 'canvas-confetti';
 import { 
   X, 
@@ -48,6 +48,8 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
   // Step 3: Business Category
   const [selectedCategory, setSelectedCategory] = useState<BusinessCategory>('Medical Store / Pharmacy');
   const [customCategoryText, setCustomCategoryText] = useState('');
+  const [managerInvite, setManagerInvite] = useState({ enabled: false, fullName: '', email: '' });
+  const [employeeInvite, setEmployeeInvite] = useState({ enabled: false, fullName: '', email: '' });
 
   // Loading state
   const [isRegistering, setIsRegistering] = useState(false);
@@ -139,6 +141,15 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
   const handleFinalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    const teamEmails = [
+      ...(managerInvite.enabled ? [managerInvite.email.trim().toLowerCase()] : []),
+      ...(employeeInvite.enabled ? [employeeInvite.email.trim().toLowerCase()] : [])
+    ];
+    if (teamEmails.includes(ownerEmail.trim().toLowerCase()) || new Set(teamEmails).size !== teamEmails.length) {
+      setFormError('Owner, Manager, and Employee must each use a different email address.');
+      return;
+    }
+
     const currencyConfig = CURRENCY_OPTIONS.find(c => c.code === selectedCurrency) || CURRENCY_OPTIONS[0];
     const categoryMetadata = BUSINESS_CATEGORIES.find(c => c.id === selectedCategory);
 
@@ -176,7 +187,11 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
             receiptPrefix: businessName.substring(0, 3).toUpperCase() + '-',
             defaultFooterNote: `Thank you for choosing ${businessName}! We appreciate your trust.`,
           }
-        }
+        },
+        [
+          ...(managerInvite.enabled ? [{ fullName: managerInvite.fullName, email: managerInvite.email, role: 'manager' as TeamRole }] : []),
+          ...(employeeInvite.enabled ? [{ fullName: employeeInvite.fullName, email: employeeInvite.email, role: 'employee' as TeamRole }] : [])
+        ]
       );
 
       // Fire confetti celebration!
@@ -563,6 +578,29 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
                   />
                 </div>
               )}
+
+              <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Invite Your Team (Optional)</h3>
+                  <p className="text-[11px] text-slate-500 mt-1">Add a Manager and/or Employee now. Each person receives a separate link and sets their own password.</p>
+                </div>
+                {([
+                  { role: 'manager' as const, title: 'Manager', state: managerInvite, setState: setManagerInvite },
+                  { role: 'employee' as const, title: 'Employee', state: employeeInvite, setState: setEmployeeInvite }
+                ]).map(({ role, title, state, setState }) => (
+                  <div key={role} className="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+                    <label className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                      <input type="checkbox" checked={state.enabled} onChange={e => setState({ ...state, enabled: e.target.checked })} />
+                      Add a {title}
+                    </label>
+                    {state.enabled && <div className="grid sm:grid-cols-2 gap-2">
+                      <input required aria-label={`${title} full name`} value={state.fullName} onChange={e => setState({ ...state, fullName: e.target.value })} placeholder={`${title} full name`} className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300" />
+                      <input required type="email" aria-label={`${title} email`} value={state.email} onChange={e => setState({ ...state, email: e.target.value })} placeholder={`${title} email address`} className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300" />
+                    </div>}
+                  </div>
+                ))}
+                <p className="text-[10px] text-slate-500">Owner has full access. Managers can manage day-to-day records. Employees can update stock and create receipts, but cannot delete records or change business settings.</p>
+              </section>
 
               {/* Final Complete Action */}
               <div className="pt-4 flex justify-between items-center border-t border-slate-100">

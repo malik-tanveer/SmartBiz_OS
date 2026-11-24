@@ -30,6 +30,7 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
     addCustomer, 
     updateCustomer, 
     deleteCustomer,
+    currentUser,
     setCurrentView,
     addToast
   } = useBusiness();
@@ -329,7 +330,7 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
                           >
                             <Edit3 className="w-4 h-4" />
                           </button>
-                          <button
+                          {currentUser?.role !== 'employee' && <button
                             onClick={() => {
                               if (confirm(`Remove "${c.name}" from your customer directory?`)) {
                                 deleteCustomer(c.id);
@@ -339,7 +340,7 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
                             title="Delete Customer"
                           >
                             <Trash2 className="w-4 h-4" />
-                          </button>
+                          </button>}
                         </div>
                       </td>
                     </tr>
@@ -367,7 +368,7 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
                 <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
                   <button onClick={() => setViewingCustomerId(c.id)} aria-label={`View ${c.name} profile`} className="flex items-center justify-center gap-1 rounded-lg border border-slate-200 py-2 text-[11px] font-bold text-slate-700"><Eye className="h-3.5 w-3.5" />View</button>
                   <button onClick={() => handleOpenEditModal(c)} aria-label={`Edit ${c.name}`} className="flex items-center justify-center gap-1 rounded-lg border border-slate-200 py-2 text-[11px] font-bold text-slate-700"><Edit3 className="h-3.5 w-3.5" />Edit</button>
-                  <button onClick={() => { if (confirm(`Remove "${c.name}" from your customer directory?`)) deleteCustomer(c.id); }} aria-label={`Delete ${c.name}`} className="flex items-center justify-center gap-1 rounded-lg border border-rose-200 py-2 text-[11px] font-bold text-rose-700"><Trash2 className="h-3.5 w-3.5" />Delete</button>
+                  {currentUser?.role !== 'employee' && <button onClick={() => { if (confirm(`Remove "${c.name}" from your customer directory?`)) deleteCustomer(c.id); }} aria-label={`Delete ${c.name}`} className="flex items-center justify-center gap-1 rounded-lg border border-rose-200 py-2 text-[11px] font-bold text-rose-700"><Trash2 className="h-3.5 w-3.5" />Delete</button>}
                 </div>
               </article>;
             })}

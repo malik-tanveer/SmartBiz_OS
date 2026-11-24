@@ -7,7 +7,10 @@ import {
   ToastMessage, 
   SmartSuggestion,
   BusinessCategory,
-  UserAccount
+  UserAccount,
+  TeamInvitation,
+  TeamRole,
+  BusinessActivity
 } from '../types';
 import { INITIAL_BUSINESS, INITIAL_CUSTOMERS, INITIAL_PRODUCTS, INITIAL_RECEIPTS, INITIAL_USERS } from '../data/initialData';
 import { DEFAULT_BRANDING_SETTINGS } from '../data/categories';
@@ -57,8 +60,14 @@ interface BusinessContextType {
   logoutUser: () => Promise<void>;
   registerUserAndBusiness: (
     userData: { fullName: string; phone: string; email: string; password?: string },
-    businessData: Omit<BusinessProfile, 'id' | 'createdAt'>
+    businessData: Omit<BusinessProfile, 'id' | 'createdAt'>,
+    teamMembers?: { fullName: string; email: string; role: TeamRole }[]
   ) => Promise<string>;
+  joinTeamInvitation: (inviteId: string, email: string, password: string) => Promise<{ success: boolean; verificationRequired?: boolean; message?: string }>;
+  inviteTeamMember: (member: { fullName: string; email: string; role: TeamRole }) => Promise<TeamInvitation>;
+  getTeamInvitations: () => Promise<TeamInvitation[]>;
+  revokeTeamInvitation: (inviteId: string) => Promise<void>;
+  activities: BusinessActivity[];
 
   // Firebase / Firestore Cloud Sync
   isFirebaseConnected: boolean;
@@ -265,6 +274,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
 
   // Toasts
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [activities, setActivities] = useState<BusinessActivity[]>([]);
   const [pendingCloudWrites, setPendingCloudWrites] = useState<PendingCloudWrite[]>(() => {
     if (demoMode) return [];
     try {
@@ -393,6 +403,10 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     if (isConnected && storedCfg) {
       setFirebaseProjectId(storedCfg.projectId);
     }
+    if (!isConnected) {
+      setAuthLoading(false);
+      return;
+    }
 
     // Listen for Firebase Auth state changes
     const unsubscribe = authService.onAuthChange(async (firebaseUser) => {
@@ -517,6 +531,35 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     return allReceipts.filter(r => r.businessId === activeBusiness.id);
   }, [allReceipts, activeBusiness.id]);
 
+  const recordActivity = (activity: Omit<BusinessActivity, 'id' | 'businessId' | 'actorUid' | 'actorName' | 'actorRole' | 'createdAt'>) => {
+    if (demoMode || !currentUser?.firebaseUid) return;
+    const entry: Omit<BusinessActivity, 'id'> = {
+      ...activity,
+      businessId: currentUser.businessId,
+      actorUid: currentUser.firebaseUid,
+      actorName: currentUser.fullName,
+      actorRole: currentUser.role,
+      createdAt: new Date().toISOString(),
+    };
+    void firestoreService.createBusinessActivity(entry).then(saved => {
+      setActivities(prev => [saved, ...prev].slice(0, 100));
+    }).catch(error => {
+      console.error('Could not save activity log:', error);
+    });
+  };
+
+  const isOwner = currentUser?.role === 'owner';
+  const canManageRecords = isOwner || currentUser?.role === 'manager';
+  const denyRoleAction = (message: string) => addToast({ type: 'error', title: 'Permission required', message });
+
+  useEffect(() => {
+    if (demoMode || !currentUser?.businessId || currentUser.role !== 'owner') {
+      setActivities([]);
+      return;
+    }
+    return firestoreService.subscribeBusinessActivity(currentUser.businessId, setActivities);
+  }, [currentUser?.businessId, currentUser?.role, demoMode]);
+
   // Helper to ensure a new or returning user has their active business profile loaded from Firestore or created
   const ensureUserBusinessProfile = async (
     firebaseUid: string,
@@ -544,8 +587,23 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
       throw new Error('No business is registered for this account yet. Please complete business setup first.');
     }
 
-    const cloudData = await firestoreService.fetchAllForBusiness(existing.businessId);
-    if (!cloudData?.business || (cloudData.business as BusinessProfile & { ownerUid?: string }).ownerUid !== firebaseUid) {
+    const role: UserAccount['role'] = existing.role === 'manager' || existing.role === 'employee' ? existing.role : 'owner';
+    let cloudData: Awaited<ReturnType<typeof firestoreService.fetchAllForBusiness>> = null;
+    if (role === 'owner') {
+      const ownedBusiness = await firestoreService.fetchAllForBusiness(existing.businessId);
+      if (!ownedBusiness?.business || (ownedBusiness.business as BusinessProfile & { ownerUid?: string }).ownerUid !== firebaseUid) {
+        throw new Error('Your registered business could not be loaded for this account.');
+      }
+      cloudData = ownedBusiness;
+    } else {
+      const invitation = existing.invitationId ? await firestoreService.getTeamInvitation(existing.invitationId) : null;
+      if (!invitation || invitation.status !== 'accepted' || invitation.acceptedUid !== firebaseUid || invitation.businessId !== existing.businessId || invitation.role !== role) {
+        throw new Error('Your team access is no longer active. Ask the Owner for a new invitation.');
+      }
+      cloudData = await firestoreService.fetchAllForBusiness(existing.businessId);
+    }
+
+    if (!cloudData?.business) {
       throw new Error('Your registered business could not be loaded for this account.');
     }
 
@@ -557,7 +615,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
       email: (existing.email || email || '').trim().toLowerCase(),
       phone: existing.phone || phone || '',
       businessId: existing.businessId,
-      role: 'owner',
+      role,
       createdAt: existing.createdAt || new Date().toISOString()
     };
 
@@ -579,12 +637,13 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     const trimmedEmail = email.trim().toLowerCase();
     const pwd = password || 'password123';
 
-    const firebaseResult = await authService.signIn(trimmedEmail, pwd);
-    if (!firebaseResult.user) {
-      return { success: false, message: firebaseResult.error || 'No account found. Please sign up first.' };
-    }
-
+    registrationInProgressRef.current = true;
     try {
+      const firebaseResult = await authService.signIn(trimmedEmail, pwd);
+      if (!firebaseResult.user) {
+        return { success: false, message: firebaseResult.error || 'No account found. Please sign up first.' };
+      }
+
       const { businessId } = await ensureUserBusinessProfile(
         firebaseResult.user.uid,
         firebaseResult.user.displayName || 'Business Owner',
@@ -597,6 +656,8 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     } catch (error: any) {
       await authService.signOut();
       return { success: false, message: error?.message || 'Business setup is incomplete.' };
+    } finally {
+      registrationInProgressRef.current = false;
     }
   };
   // 2. Google Login (Continue with Google)
@@ -689,7 +750,8 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
   // 6. Register combined user + business (Isolated per owner)
   const registerUserAndBusiness = async (
     userData: { fullName: string; phone: string; email: string; password?: string },
-    businessData: Omit<BusinessProfile, 'id' | 'createdAt'>
+    businessData: Omit<BusinessProfile, 'id' | 'createdAt'>,
+    teamMembers: { fullName: string; email: string; role: TeamRole }[] = []
   ): Promise<string> => {
     if (demoMode) throw new Error('Account creation is disabled in the interactive demo.');
     if (!firestoreService.isReady()) {
@@ -743,6 +805,23 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
       const businessSaved = await firestoreService.saveBusiness(business);
       if (!businessSaved) throw new Error('Could not save your business profile. Please try again.');
 
+      const inviteErrors: string[] = [];
+      for (const member of teamMembers) {
+        try {
+          await firestoreService.createTeamInvitation({
+            businessId,
+            businessName: business.name,
+            fullName: member.fullName.trim(),
+            email: member.email.trim().toLowerCase(),
+            role: member.role,
+            createdByUid: firebaseUser.uid,
+          });
+        } catch (inviteError) {
+          console.error(`Could not create ${member.role} invitation:`, inviteError);
+          inviteErrors.push(member.email);
+        }
+      }
+
       const newUser: UserAccount = {
         id: userId,
         firebaseUid: firebaseUser.uid,
@@ -765,7 +844,9 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
       addToast({
         type: 'success',
         title: 'Account & Business Created!',
-        message: `Welcome ${userData.fullName}! Your workspace for "${business.name}" is ready.`
+        message: inviteErrors.length
+          ? `Workspace is ready. Some invitations could not be created; you can retry them in Settings.`
+          : `Welcome ${userData.fullName}! Your workspace for "${business.name}" is ready${teamMembers.length ? `, with ${teamMembers.length} team invitation${teamMembers.length === 1 ? '' : 's'}` : ''}.`
       });
       return businessId;
     } catch (error) {
@@ -775,6 +856,81 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
       registrationInProgressRef.current = false;
     }
   };
+  const joinTeamInvitation = async (inviteId: string, emailInput: string, password: string): Promise<{ success: boolean; verificationRequired?: boolean; message?: string }> => {
+    if (demoMode || !firestoreService.isReady()) return { success: false, message: 'Team invitations need an active Firebase connection.' };
+    const email = emailInput.trim().toLowerCase();
+    registrationInProgressRef.current = true;
+    try {
+      const invitation = await firestoreService.getTeamInvitation(inviteId);
+      if (!invitation || invitation.status !== 'pending') throw new Error('This invitation is expired or has already been used. Ask the Owner for a new one.');
+      if (invitation.email.trim().toLowerCase() !== email) throw new Error(`This link was sent to ${invitation.email}. Sign up using that email address.`);
+
+      let firebaseUser = authService.getCurrentUser();
+      if (firebaseUser) firebaseUser = await authService.refreshCurrentUser();
+      if (firebaseUser && (firebaseUser.email || '').toLowerCase() !== email) {
+        await authService.signOut();
+        firebaseUser = null;
+      }
+      if (!firebaseUser) {
+        if (password.length < 6) throw new Error('Choose a password with at least 6 characters.');
+        const signup = await authService.signUp(email, password, invitation.fullName);
+        if (signup.user) firebaseUser = signup.user;
+        else if (signup.error?.includes('already registered')) {
+          const login = await authService.signIn(email, password);
+          if (!login.user) throw new Error(login.error || 'This email already has an account. Enter its password to continue.');
+          firebaseUser = login.user;
+        } else throw new Error(signup.error || 'Could not create your team account.');
+      }
+
+      if (!firebaseUser.emailVerified) {
+        await authService.sendVerificationEmail(`${window.location.origin}/join/${inviteId}`);
+        return { success: false, verificationRequired: true, message: `We sent a verification link to ${email}. Verify the email, return here, then choose Continue.` };
+      }
+
+      await firestoreService.acceptTeamInvitation({
+        invitation,
+        uid: firebaseUser.uid,
+        fullName: invitation.fullName,
+        email,
+        phone: firebaseUser.phoneNumber || ''
+      });
+      await ensureUserBusinessProfile(firebaseUser.uid, invitation.fullName, email, firebaseUser.phoneNumber || '');
+      addToast({ type: 'success', title: 'Team access ready', message: `Welcome to ${invitation.businessName} as ${invitation.role}.` });
+      return { success: true };
+    } catch (error: any) {
+      return { success: false, message: error?.message || 'Could not accept this team invitation.' };
+    } finally {
+      registrationInProgressRef.current = false;
+    }
+  };
+
+  const getTeamInvitations = async (): Promise<TeamInvitation[]> => {
+    if (currentUser?.role !== 'owner') throw new Error('Only the Owner can manage team invitations.');
+    return firestoreService.listTeamInvitations(activeBusiness.id);
+  };
+
+  const inviteTeamMember = async (member: { fullName: string; email: string; role: TeamRole }): Promise<TeamInvitation> => {
+    if (currentUser?.role !== 'owner' || !currentUser.firebaseUid) throw new Error('Only the Owner can invite team members.');
+    const email = member.email.trim().toLowerCase();
+    if (email === currentUser.email.trim().toLowerCase()) throw new Error('Use a different email for a team member.');
+    const invitation = await firestoreService.createTeamInvitation({
+      businessId: activeBusiness.id,
+      businessName: activeBusiness.name,
+      fullName: member.fullName.trim(),
+      email,
+      role: member.role,
+      createdByUid: currentUser.firebaseUid,
+    });
+    recordActivity({ action: 'invited a team member', targetType: 'business', targetId: invitation.id, targetName: member.fullName, details: `${member.role} · ${email}` });
+    return invitation;
+  };
+
+  const revokeTeamInvitation = async (inviteId: string): Promise<void> => {
+    if (currentUser?.role !== 'owner') throw new Error('Only the Owner can change team access.');
+    await firestoreService.setTeamInvitationStatus(inviteId, 'revoked');
+    addToast({ type: 'success', title: 'Invitation revoked', message: 'This team link can no longer be used.' });
+  };
+
   // Firebase connect
   const connectFirebase = async (config: FirebaseConfig): Promise<boolean> => {
     if (demoMode) return false;
@@ -861,6 +1017,10 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
 
   // Business operations
   const registerNewBusiness = (businessData: Omit<BusinessProfile, 'id' | 'createdAt'>): string => {
+    if (!isOwner) {
+      denyRoleAction('Only the Owner can create another business workspace.');
+      return activeBusiness.id;
+    }
     const newId = 'biz-' + Date.now();
     const newBusiness: BusinessProfile = {
       ...businessData,
@@ -883,6 +1043,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
   };
 
   const updateBusinessProfile = (updates: Partial<BusinessProfile>) => {
+    if (!isOwner) return denyRoleAction('Only the Owner can change business profile details.');
     let updatedBiz: BusinessProfile | null = null;
     setBusinesses(prev => prev.map(biz => {
       if (biz.id === activeBusiness.id) {
@@ -905,6 +1066,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
   };
 
   const updateBrandingSettings = (updates: Partial<BusinessProfile['brandingSettings']>) => {
+    if (!isOwner) return denyRoleAction('Only the Owner can change receipt branding and settings.');
     let updatedBiz: BusinessProfile | null = null;
     setBusinesses(prev => prev.map(biz => {
       if (biz.id === activeBusiness.id) {
@@ -945,6 +1107,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
   };
 
   const deleteBusiness = (id: string) => {
+    if (!isOwner) return denyRoleAction('Only the Owner can remove a business workspace.');
     if (businesses.length <= 1) {
       addToast({
         type: 'error',
@@ -964,6 +1127,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
   };
 
   const resetToSampleData = () => {
+    if (!isOwner) return denyRoleAction('Only the Owner can reset workspace data.');
     setBusinesses([INITIAL_BUSINESS]);
     setUsers(INITIAL_USERS);
     setCurrentUserId(INITIAL_USERS[0].id);
@@ -980,6 +1144,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
   };
 
   const clearAllData = () => {
+    if (!isOwner) return denyRoleAction('Only the Owner can clear workspace data.');
     const freshBiz: BusinessProfile = {
       id: 'biz-' + Date.now(),
       name: 'My New Business',
@@ -1011,6 +1176,10 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
 
   // Product Operations
   const addProduct = (productData: Omit<Product, 'id' | 'businessId' | 'createdAt' | 'updatedAt'>): Product => {
+    if (!canManageRecords) {
+      denyRoleAction('Employees can update stock, but only Managers or the Owner can add products.');
+      throw new Error('Employees can update stock, but cannot add products.');
+    }
     const newProduct: Product = {
       ...productData,
       id: 'prod-' + Date.now(),
@@ -1029,6 +1198,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
   };
 
   const updateProduct = (id: string, updates: Partial<Product>) => {
+    if (!canManageRecords) return denyRoleAction('Employees can update stock only. Ask a Manager to edit product details.');
     let updatedProd: Product | null = null;
     setAllProducts(prev => prev.map(p => {
       if (p.id === id) {
@@ -1044,6 +1214,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     if (updatedProd) {
       const finalProd = updatedProd as Product;
       trackCloudWrite({ collection: 'products', operation: 'save', docId: finalProd.id, payload: { ...finalProd, ownerUid: currentUser?.firebaseUid }, label: 'Product' });
+      recordActivity({ action: 'updated a product', targetType: 'product', targetId: finalProd.id, targetName: finalProd.name });
     }
     addToast({
       type: 'success',
@@ -1053,8 +1224,11 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
   };
 
   const deleteProduct = (id: string) => {
+    if (!canManageRecords) return denyRoleAction('Employees cannot delete products.');
+    const removed = products.find(product => product.id === id);
     setAllProducts(prev => prev.filter(p => p.id !== id));
     trackCloudWrite({ collection: 'products', operation: 'delete', docId: id, label: 'Product deletion' });
+    recordActivity({ action: 'deleted a product', targetType: 'product', targetId: id, targetName: removed?.name || id });
     addToast({
       type: 'info',
       title: 'Product Removed',
@@ -1063,9 +1237,13 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
   };
 
   const adjustStock = (id: string, delta: number) => {
+    const originalProduct = products.find(product => product.id === id) as (Product & { ownerUid?: string }) | undefined;
+    const recordOwnerUid = originalProduct?.ownerUid || (activeBusiness as BusinessProfile & { ownerUid?: string }).ownerUid || currentUser?.firebaseUid;
     let updatedProd: Product | null = null;
+    let previousStock: number | null = null;
     setAllProducts(prev => prev.map(p => {
       if (p.id === id) {
+        previousStock = p.stock;
         const nextStock = Math.max(0, p.stock + delta);
         updatedProd = {
           ...p,
@@ -1078,7 +1256,8 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     }));
     if (updatedProd) {
       const finalProd = updatedProd as Product;
-      trackCloudWrite({ collection: 'products', operation: 'save', docId: finalProd.id, payload: { ...finalProd, ownerUid: currentUser?.firebaseUid }, label: 'Product stock update' });
+      trackCloudWrite({ collection: 'products', operation: 'save', docId: finalProd.id, payload: { ...finalProd, ownerUid: recordOwnerUid }, label: 'Product stock update' });
+      recordActivity({ action: 'updated product stock', targetType: 'product', targetId: finalProd.id, targetName: finalProd.name, details: `${previousStock} → ${finalProd.stock}` });
     }
   };
 
@@ -1112,6 +1291,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     if (updatedCust) {
       const finalCust = updatedCust as Customer;
       trackCloudWrite({ collection: 'customers', operation: 'save', docId: finalCust.id, payload: { ...finalCust, ownerUid: currentUser?.firebaseUid }, label: 'Customer' });
+      recordActivity({ action: 'updated a customer', targetType: 'customer', targetId: finalCust.id, targetName: finalCust.name });
     }
     addToast({
       type: 'success',
@@ -1121,8 +1301,11 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
   };
 
   const deleteCustomer = (id: string) => {
+    if (!canManageRecords) return denyRoleAction('Employees cannot delete customer records.');
+    const removed = customers.find(customer => customer.id === id);
     setAllCustomers(prev => prev.filter(c => c.id !== id));
     trackCloudWrite({ collection: 'customers', operation: 'delete', docId: id, label: 'Customer deletion' });
+    recordActivity({ action: 'deleted a customer', targetType: 'customer', targetId: id, targetName: removed?.name || id });
     addToast({
       type: 'info',
       title: 'Customer Deleted',
@@ -1152,6 +1335,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
 
     setAllReceipts(prev => [newReceipt, ...prev]);
     trackCloudWrite({ collection: 'receipts', operation: 'save', docId: newReceipt.id, payload: { ...newReceipt, ownerUid: currentUser?.firebaseUid }, label: 'Receipt' });
+    recordActivity({ action: 'created a receipt', targetType: 'receipt', targetId: newReceipt.id, targetName: newReceipt.receiptNumber, details: `${activeBusiness.currencySymbol}${newReceipt.grandTotal.toFixed(2)}` });
 
     addToast({
       type: 'success',
@@ -1163,6 +1347,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
   };
 
   const updateReceipt = (id: string, updates: Partial<Receipt>) => {
+    if (!canManageRecords) return denyRoleAction('Employees cannot edit saved receipts.');
     let updatedRec: Receipt | null = null;
     setAllReceipts(prev => prev.map(r => {
       if (r.id === id) {
@@ -1174,6 +1359,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     if (updatedRec) {
       const finalRec = updatedRec as Receipt;
       trackCloudWrite({ collection: 'receipts', operation: 'save', docId: finalRec.id, payload: { ...finalRec, ownerUid: currentUser?.firebaseUid }, label: 'Receipt' });
+      recordActivity({ action: 'updated a receipt', targetType: 'receipt', targetId: finalRec.id, targetName: finalRec.receiptNumber });
     }
     addToast({
       type: 'success',
@@ -1183,8 +1369,11 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
   };
 
   const deleteReceipt = (id: string) => {
+    if (!canManageRecords) return denyRoleAction('Employees cannot delete receipts.');
+    const removed = receipts.find(receipt => receipt.id === id);
     setAllReceipts(prev => prev.filter(r => r.id !== id));
     trackCloudWrite({ collection: 'receipts', operation: 'delete', docId: id, label: 'Receipt deletion' });
+    recordActivity({ action: 'deleted a receipt', targetType: 'receipt', targetId: id, targetName: removed?.receiptNumber || id });
     addToast({
       type: 'info',
       title: 'Receipt Deleted',
@@ -1193,6 +1382,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
   };
 
   const markReceiptStatus = (id: string, status: Receipt['paymentStatus'], amountPaid?: number) => {
+    if (!canManageRecords) return denyRoleAction('Only Managers or the Owner can change receipt payment status.');
     let updatedRec: Receipt | null = null;
     setAllReceipts(prev => prev.map(r => {
       if (r.id === id) {
@@ -1350,6 +1540,11 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
         confirmPhoneOtp,
         logoutUser,
         registerUserAndBusiness,
+        joinTeamInvitation,
+        inviteTeamMember,
+        getTeamInvitations,
+        revokeTeamInvitation,
+        activities,
         isFirebaseConnected,
         firebaseProjectId,
         pendingCloudWriteCount: pendingCloudWrites.filter(task => task.ownerUid === currentUser?.firebaseUid).length,

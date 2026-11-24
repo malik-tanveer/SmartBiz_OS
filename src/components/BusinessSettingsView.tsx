@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useBusiness } from '../context/BusinessContext';
 import { BUSINESS_CATEGORIES, CURRENCY_OPTIONS } from '../data/categories';
-import { BusinessCategory } from '../types';
+import { BusinessCategory, TeamInvitation, TeamRole } from '../types';
 import { 
   Building2, 
   User, 
@@ -34,8 +34,44 @@ export const BusinessSettingsView: React.FC<BusinessSettingsViewProps> = ({ onOp
     customers,
     receipts,
     addToast,
-    firebaseProjectId
+    firebaseProjectId,
+    currentUser,
+    getTeamInvitations,
+    inviteTeamMember,
+    revokeTeamInvitation,
+    activities
   } = useBusiness();
+
+  const [teamInvitations, setTeamInvitations] = useState<TeamInvitation[]>([]);
+  const [inviteName, setInviteName] = useState('');
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteRole, setInviteRole] = useState<TeamRole>('employee');
+  const [inviteError, setInviteError] = useState('');
+  const [inviteLink, setInviteLink] = useState('');
+  const [isInviting, setIsInviting] = useState(false);
+
+  useEffect(() => {
+    if (currentUser?.role !== 'owner') return;
+    void getTeamInvitations().then(setTeamInvitations).catch(error => setInviteError(error.message));
+  }, [currentUser?.role, activeBusiness.id]);
+
+  const handleInvite = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setInviteError('');
+    setInviteLink('');
+    setIsInviting(true);
+    try {
+      const invitation = await inviteTeamMember({ fullName: inviteName, email: inviteEmail, role: inviteRole });
+      setTeamInvitations(prev => [invitation, ...prev]);
+      setInviteLink(`${window.location.origin}/join/${invitation.id}`);
+      setInviteName('');
+      setInviteEmail('');
+    } catch (error: any) {
+      setInviteError(error?.message || 'Could not create the invitation.');
+    } finally {
+      setIsInviting(false);
+    }
+  };
 
   // Profile fields
   const [name, setName] = useState(activeBusiness.name);
@@ -414,6 +450,48 @@ export const BusinessSettingsView: React.FC<BusinessSettingsViewProps> = ({ onOp
         </div>
       </form>
 
+
+      {currentUser?.role === 'owner' && <section className="bg-white p-6 rounded-2xl border border-slate-200 shadow-soft space-y-5">
+        <div>
+          <h2 className="text-lg font-extrabold text-slate-900">Team Access & Activity</h2>
+          <p className="text-xs text-slate-500 mt-1">Invite staff with separate accounts. Team members verify their email and choose their own password.</p>
+        </div>
+        <form onSubmit={handleInvite} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <label className="text-xs font-semibold text-slate-700">Full name
+            <input required value={inviteName} onChange={e => setInviteName(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+          </label>
+          <label className="text-xs font-semibold text-slate-700">Email
+            <input required type="email" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+          </label>
+          <label className="text-xs font-semibold text-slate-700">Role
+            <select value={inviteRole} onChange={e => setInviteRole(e.target.value as TeamRole)} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="manager">Manager</option><option value="employee">Employee</option>
+            </select>
+          </label>
+          <button disabled={isInviting} className="px-4 py-2 rounded-lg bg-brand-900 text-white text-xs font-bold disabled:opacity-60">{isInviting ? 'Creating link…' : 'Create invite link'}</button>
+        </form>
+        {inviteError && <p role="alert" className="text-xs text-rose-700">{inviteError}</p>}
+        {inviteLink && <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 space-y-2">
+          <p className="text-xs font-bold text-emerald-900">Invite link ready — send it to the matching email address.</p>
+          <div className="flex flex-col sm:flex-row gap-2"><input readOnly value={inviteLink} className="min-w-0 flex-1 px-3 py-2 rounded-lg border border-emerald-200 bg-white text-xs" /><button type="button" onClick={() => void navigator.clipboard.writeText(inviteLink).then(() => addToast({ type: 'success', title: 'Copied', message: 'Invitation link copied.' }))} className="px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold">Copy link</button></div>
+        </div>}
+        <div className="space-y-2">
+          <h3 className="text-sm font-bold text-slate-800">Invitations and team access</h3>
+          {teamInvitations.length === 0 && <p className="text-xs text-slate-500">No team invitations yet.</p>}
+          {teamInvitations.map(invite => <div key={invite.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-slate-200 p-3">
+            <div><p className="text-xs font-bold text-slate-900">{invite.fullName} <span className="font-medium text-slate-500">· {invite.role}</span></p><p className="text-[11px] text-slate-500">{invite.email} · {invite.status}</p></div>
+            {invite.status !== 'revoked' && <div className="flex gap-2"><button type="button" onClick={() => { const link = `${window.location.origin}/join/${invite.id}`; setInviteLink(link); void navigator.clipboard.writeText(link).catch(() => {}); }} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">Copy link</button><button type="button" onClick={() => void revokeTeamInvitation(invite.id).then(() => setTeamInvitations(prev => prev.map(item => item.id === invite.id ? { ...item, status: 'revoked' } : item))).catch(error => setInviteError(error.message))} className="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs font-semibold">Revoke</button></div>}
+          </div>)}
+        </div>
+        <div className="space-y-2 border-t border-slate-100 pt-4">
+          <h3 className="text-sm font-bold text-slate-800">Recent workspace activity</h3>
+          {activities.length === 0 && <p className="text-xs text-slate-500">Actions by team members will appear here.</p>}
+          {activities.slice(0, 20).map(activity => <div key={activity.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 py-2 text-xs">
+            <p className="text-slate-800"><strong>{activity.actorName}</strong> ({activity.actorRole}) {activity.action} <strong>{activity.targetName}</strong>{activity.details ? ` · ${activity.details}` : ''}</p>
+            <time className="text-[10px] text-slate-500 shrink-0">{new Date(activity.createdAt).toLocaleString()}</time>
+          </div>)}
+        </div>
+      </section>}
 
       {/* Danger Zone & Data Portability */}
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-soft space-y-5 pt-6">

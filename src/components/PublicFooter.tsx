@@ -2,9 +2,10 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useBusiness } from '../context/BusinessContext';
 import { 
-  Building2, 
   ShieldCheck, 
-  Code2
+  Code2,
+  Mail,
+  Globe
 } from 'lucide-react';
 
 export const PublicFooter: React.FC = () => {
@@ -38,6 +39,22 @@ export const PublicFooter: React.FC = () => {
                 <Code2 className="w-4 h-4 text-brand-400 shrink-0" />
                 <span>Created & Architected by <strong>Tanveer</strong></span>
               </div>
+              <a
+                href="mailto:mtanveerdev.33@gmail.com"
+                className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors"
+              >
+                <Mail className="w-4 h-4 text-brand-400 shrink-0" />
+                <span className="font-mono">mtanveerdev.33@gmail.com</span>
+              </a>
+              <a
+                href="https://smartbiz-os-92c8b.web.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors"
+              >
+                <Globe className="w-4 h-4 text-brand-400 shrink-0" />
+                <span className="font-mono">smartbiz-os-92c8b.web.app</span>
+              </a>
             </div>
           </div>
 

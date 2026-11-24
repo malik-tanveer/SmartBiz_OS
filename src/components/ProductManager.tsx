@@ -28,8 +28,11 @@ export const ProductManager: React.FC = () => {
     updateProduct, 
     deleteProduct, 
     adjustStock,
-    addToast
+    addToast,
+    currentUser
   } = useBusiness();
+
+  const canManageCatalog = currentUser?.role !== 'employee';
 
   const currencySymbol = activeBusiness.currencySymbol || '$';
 
@@ -241,13 +244,13 @@ export const ProductManager: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap gap-2 self-start sm:self-auto">
-          <label className="px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm rounded-xl flex items-center gap-2 cursor-pointer">
+          {canManageCatalog && <label className="px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm rounded-xl flex items-center gap-2 cursor-pointer">
             <Upload className="w-4 h-4" /><span>Import JSON</span>
             <input type="file" accept="application/json,.json" className="hidden" onChange={handleImportJson} />
-          </label>
-          <button onClick={handleOpenAddModal} className="px-4 py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-soft flex items-center gap-2">
+          </label>}
+          {canManageCatalog && <button onClick={handleOpenAddModal} className="px-4 py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-soft flex items-center gap-2">
             <Plus className="w-4 h-4 text-brand-200" /><span>Add New Product / Service</span>
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -417,6 +420,7 @@ export const ProductManager: React.FC = () => {
                       </td>
                       <td className="py-3.5 px-4 text-center">
                         <div className="flex items-center justify-center gap-1">
+                          {canManageCatalog && <>
                           <button
                             onClick={() => handleOpenEditModal(p)}
                             className="p-1.5 text-slate-600 hover:text-brand-900 hover:bg-slate-100 rounded-lg"
@@ -435,6 +439,8 @@ export const ProductManager: React.FC = () => {
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
+                          </>}
+                          {!canManageCatalog && <span className="text-[10px] text-slate-400">Stock only</span>}
                         </div>
                       </td>
                     </tr>
@@ -467,8 +473,10 @@ export const ProductManager: React.FC = () => {
                   </div>
                 </div>
                 <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3">
+                  {canManageCatalog && <>
                   <button onClick={() => handleOpenEditModal(p)} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 py-2 text-xs font-bold text-slate-700"><Edit3 className="h-3.5 w-3.5" />Edit</button>
                   <button onClick={() => { if (confirm(`Remove "${p.name}" from catalog?`)) deleteProduct(p.id); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200 py-2 text-xs font-bold text-rose-700"><Trash2 className="h-3.5 w-3.5" />Delete</button>
+                  </>}
                 </div>
               </article>;
             })}
@@ -481,12 +489,12 @@ export const ProductManager: React.FC = () => {
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
               Add your merchandise, retail goods, or billable hourly services.
             </p>
-            <button
+            {canManageCatalog && <button
               onClick={handleOpenAddModal}
               className="px-4 py-2 bg-brand-900 text-white rounded-xl text-xs font-bold"
             >
               Add First Product
-            </button>
+            </button>}
           </div>
         )}
       </div>

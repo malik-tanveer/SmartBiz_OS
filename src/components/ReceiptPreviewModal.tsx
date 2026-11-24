@@ -33,8 +33,10 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
     receipts, 
     markReceiptStatus, 
     deleteReceipt,
-    addToast 
+    addToast,
+    currentUser
   } = useBusiness();
+  const canManageReceipts = currentUser?.role !== 'employee';
 
   const [overrideTemplate, setOverrideTemplate] = useState<ReceiptTemplateType | undefined>(undefined);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
@@ -211,7 +213,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          {canManageReceipts && <div className="flex items-center gap-2">
             {receipt.paymentStatus !== 'Paid' && (
               <button
                 onClick={() => markReceiptStatus(receipt.id, 'Paid')}
@@ -230,7 +232,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
                 <span>Mark as Pending</span>
               </button>
             )}
-          </div>
+          </div>}
         </div>
 
         {/* Scrollable Receipt Body */}
@@ -245,7 +247,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
 
         {/* Modal Footer Controls */}
         <div className="p-4 bg-white border-t border-slate-200 flex items-center justify-between no-print">
-          <button
+          {canManageReceipts && <button
             onClick={() => {
               if (confirm('Are you sure you want to delete this receipt record?')) {
                 deleteReceipt(receipt.id);
@@ -256,7 +258,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Delete Record</span>
-          </button>
+          </button>}
 
           <button
             onClick={onClose}

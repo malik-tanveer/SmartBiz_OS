@@ -234,7 +234,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {currentUser?.fullName || 'Account'}
                 </span>
                 <span className="text-[10px] text-slate-400 block truncate">
-                  {currentUser?.role === 'owner' ? 'Owner' : 'Manager'}
+                  {currentUser?.role === 'owner' ? 'Owner' : currentUser?.role === 'employee' ? 'Employee' : 'Manager'}
                 </span>
               </div>
               <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />

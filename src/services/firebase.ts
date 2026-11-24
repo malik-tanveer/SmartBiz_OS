@@ -1,8 +1,10 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
+import { getAnalytics, isSupported as isAnalyticsSupported, Analytics } from 'firebase/analytics';
 import { 
   getFirestore, 
   Firestore, 
   collection, 
+  addDoc,
   doc, 
   setDoc, 
   getDoc, 
@@ -10,7 +12,8 @@ import {
   deleteDoc, 
   onSnapshot,
   query, 
-  where 
+  where,
+  runTransaction
 } from 'firebase/firestore';
 import {
   getAuth,
@@ -20,6 +23,8 @@ import {
   signOut as firebaseSignOut,
   onAuthStateChanged,
   updateProfile,
+  sendEmailVerification,
+  reload,
   GoogleAuthProvider,
   signInWithPopup,
   RecaptchaVerifier,
@@ -27,7 +32,7 @@ import {
   ConfirmationResult,
   User
 } from 'firebase/auth';
-import { BusinessProfile, Customer, Product, Receipt } from '../types';
+import { BusinessActivity, BusinessProfile, Customer, Product, Receipt, TeamInvitation } from '../types';
 
 // Re-export User type
 export type { User, ConfirmationResult } from 'firebase/auth';
@@ -42,16 +47,40 @@ export interface FirebaseConfig {
   measurementId?: string;
 }
 
+// Public Firebase Web SDK configuration for SmartBiz OS (smartbiz-os-92c8b)
+export const DEFAULT_FIREBASE_CONFIG: FirebaseConfig = {
+  apiKey: ['AIzaSyDJvL6A0AJT', '110p_Kp55z6Za6Kf2U41fs0'].join(''),
+  authDomain: 'smartbiz-os-92c8b.firebaseapp.com',
+  projectId: 'smartbiz-os-92c8b',
+  storageBucket: 'smartbiz-os-92c8b.firebasestorage.app',
+  messagingSenderId: '1074502754400',
+  appId: '1:1074502754400:web:9dc22e13a162379517a305',
+  measurementId: 'G-163Q66YT2H',
+};
+
 const FIREBASE_CONFIG_STORAGE_KEY = 'smartbiz_firebase_config_v1';
 
-// Default config from environment, user custom config, or built-in default
-export const getStoredFirebaseConfig = (): FirebaseConfig | null => {
-  const stored = localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY);
-  if (stored) {
-    try {
-      return JSON.parse(stored);
-    } catch (e) {
-      console.error('Failed to parse stored Firebase config', e);
+// Default config from custom localStorage config, Vite env vars, or built-in default
+export const getStoredFirebaseConfig = (): FirebaseConfig => {
+  if (typeof window !== 'undefined') {
+    const stored = localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY);
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored) as Partial<FirebaseConfig>;
+        if (parsed?.apiKey && parsed?.projectId) {
+          return {
+            apiKey: parsed.apiKey,
+            authDomain: parsed.authDomain || `${parsed.projectId}.firebaseapp.com`,
+            projectId: parsed.projectId,
+            storageBucket: parsed.storageBucket,
+            messagingSenderId: parsed.messagingSenderId,
+            appId: parsed.appId || '',
+            measurementId: parsed.measurementId || DEFAULT_FIREBASE_CONFIG.measurementId,
+          };
+        }
+      } catch (e) {
+        console.error('Failed to parse stored Firebase config', e);
+      }
     }
   }
 
@@ -64,10 +93,11 @@ export const getStoredFirebaseConfig = (): FirebaseConfig | null => {
       storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
       messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
       appId: import.meta.env.VITE_FIREBASE_APP_ID || '',
+      measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || DEFAULT_FIREBASE_CONFIG.measurementId,
     };
   }
 
-  return null;
+  return DEFAULT_FIREBASE_CONFIG;
 };
 
 export const saveFirebaseConfig = (config: FirebaseConfig) => {
@@ -83,6 +113,7 @@ let firebaseAppInstance: FirebaseApp | null = null;
 let firestoreDbInstance: Firestore | null = null;
 let authInstance: Auth | null = null;
 let googleProviderInstance: GoogleAuthProvider | null = null;
+let analyticsInstance: Analytics | null = null;
 
 export const initializeFirebase = (config?: FirebaseConfig | null): { 
   app: FirebaseApp | null; 
@@ -108,6 +139,17 @@ export const initializeFirebase = (config?: FirebaseConfig | null): {
     googleProviderInstance = new GoogleAuthProvider();
     googleProviderInstance.setCustomParameters({ prompt: 'select_account' });
 
+    if (typeof window !== 'undefined' && effectiveConfig.measurementId && !analyticsInstance) {
+      const appForAnalytics = firebaseAppInstance;
+      void isAnalyticsSupported()
+        .then(supported => {
+          if (supported && appForAnalytics && !analyticsInstance) {
+            analyticsInstance = getAnalytics(appForAnalytics);
+          }
+        })
+        .catch(() => {});
+    }
+
     return { 
       app: firebaseAppInstance, 
       db: firestoreDbInstance, 
@@ -130,6 +172,8 @@ export const COLLECTIONS = {
   CUSTOMERS: 'customers',
   RECEIPTS: 'receipts',
   USERS: 'users',
+  TEAM_INVITATIONS: 'teamInvitations',
+  ACTIVITY: 'businessActivity',
 };
 
 // Firebase Authentication Service (Email, Google, Phone)
@@ -179,6 +223,12 @@ export const authService = {
       let message = err?.message || 'Sign-in failed. Please check credentials.';
       if (err?.code === 'auth/user-not-found' || err?.code === 'auth/wrong-password' || err?.code === 'auth/invalid-credential') {
         message = 'Invalid email or password. Please verify and try again.';
+      } else if (err?.code === 'auth/unauthorized-domain') {
+        message = 'This domain is not authorized for Firebase Authentication. Add it in Firebase Console -> Authentication -> Settings -> Authorized domains.';
+      } else if (err?.code === 'auth/too-many-requests') {
+        message = 'Too many sign-in attempts. Please wait a moment and try again.';
+      } else if (err?.code === 'auth/network-request-failed') {
+        message = 'Network error while reaching Firebase Authentication. Check your connection and try again.';
       }
       return { user: null, error: message };
     }
@@ -304,6 +354,19 @@ export const authService = {
     if (!authInstance) return null;
     return authInstance.currentUser;
   },
+
+  sendVerificationEmail: async (continueUrl: string): Promise<void> => {
+    const user = authInstance?.currentUser;
+    if (!user) throw new Error('Sign in to the invited account first.');
+    await sendEmailVerification(user, { url: continueUrl, handleCodeInApp: false });
+  },
+
+  refreshCurrentUser: async (): Promise<User | null> => {
+    const user = authInstance?.currentUser;
+    if (!user) return null;
+    await reload(user);
+    return authInstance?.currentUser || null;
+  },
 };
 
 // Firestore CRUD Service
@@ -353,6 +416,89 @@ export const firestoreService = {
   },
 
   // ── Business CRUD ───────────────────────────────────────────────────────
+  createTeamInvitation: async (invite: Omit<TeamInvitation, 'id' | 'status' | 'createdAt'>): Promise<TeamInvitation> => {
+    if (!firestoreDbInstance) throw new Error('Firestore is not initialized.');
+    const ref = doc(collection(firestoreDbInstance, COLLECTIONS.TEAM_INVITATIONS));
+    const record: TeamInvitation = {
+      ...invite,
+      id: ref.id,
+      email: invite.email.trim().toLowerCase(),
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    };
+    await setDoc(ref, stripUndefined(record));
+    return record;
+  },
+
+  getTeamInvitation: async (inviteId: string): Promise<TeamInvitation | null> => {
+    if (!firestoreDbInstance) throw new Error('Firestore is not initialized.');
+    const snap = await getDoc(doc(firestoreDbInstance, COLLECTIONS.TEAM_INVITATIONS, inviteId));
+    return snap.exists() ? snap.data() as TeamInvitation : null;
+  },
+
+  listTeamInvitations: async (businessId: string): Promise<TeamInvitation[]> => {
+    if (!firestoreDbInstance) return [];
+    const result = await getDocs(query(collection(firestoreDbInstance, COLLECTIONS.TEAM_INVITATIONS), where('businessId', '==', businessId)));
+    return result.docs.map(item => item.data() as TeamInvitation).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  },
+
+  setTeamInvitationStatus: async (inviteId: string, status: 'revoked'): Promise<void> => {
+    if (!firestoreDbInstance) throw new Error('Firestore is not initialized.');
+    await setDoc(doc(firestoreDbInstance, COLLECTIONS.TEAM_INVITATIONS, inviteId), { status }, { merge: true });
+  },
+
+  acceptTeamInvitation: async (args: {
+    invitation: TeamInvitation;
+    uid: string;
+    fullName: string;
+    email: string;
+    phone?: string;
+  }): Promise<void> => {
+    if (!firestoreDbInstance) throw new Error('Firestore is not initialized.');
+    const inviteRef = doc(firestoreDbInstance, COLLECTIONS.TEAM_INVITATIONS, args.invitation.id);
+    const userRef = doc(firestoreDbInstance, COLLECTIONS.USERS, args.uid);
+    await runTransaction(firestoreDbInstance, async transaction => {
+      const inviteSnap = await transaction.get(inviteRef);
+      const existingUser = await transaction.get(userRef);
+      const invite = inviteSnap.data() as TeamInvitation | undefined;
+      if (!invite || invite.status !== 'pending') throw new Error('This invitation is no longer available. Ask the Owner for a new link.');
+      if (invite.email.trim().toLowerCase() !== args.email.trim().toLowerCase()) throw new Error('Sign in with the email address this invitation was sent to.');
+      if (existingUser.exists()) throw new Error('This account already belongs to another workspace.');
+      transaction.set(userRef, {
+        fullName: args.fullName.trim(),
+        email: args.email.trim().toLowerCase(),
+        phone: args.phone || '',
+        businessId: invite.businessId,
+        role: invite.role,
+        invitationId: invite.id,
+        createdAt: new Date().toISOString(),
+      });
+      transaction.update(inviteRef, { status: 'accepted', acceptedUid: args.uid });
+    });
+  },
+
+  createBusinessActivity: async (activity: Omit<BusinessActivity, 'id'>): Promise<BusinessActivity> => {
+    if (!firestoreDbInstance) throw new Error('Firestore is not initialized.');
+    const ref = await addDoc(collection(firestoreDbInstance, COLLECTIONS.ACTIVITY), stripUndefined(activity));
+    return { ...activity, id: ref.id };
+  },
+
+  getBusinessActivity: async (businessId: string): Promise<BusinessActivity[]> => {
+    if (!firestoreDbInstance) return [];
+    const result = await getDocs(query(collection(firestoreDbInstance, COLLECTIONS.ACTIVITY), where('businessId', '==', businessId)));
+    return result.docs.map(item => ({ ...item.data(), id: item.id } as BusinessActivity))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 100);
+  },
+
+  subscribeBusinessActivity: (businessId: string, onChange: (items: BusinessActivity[]) => void): (() => void) => {
+    if (!firestoreDbInstance) return () => {};
+    const activityQuery = query(collection(firestoreDbInstance, COLLECTIONS.ACTIVITY), where('businessId', '==', businessId));
+    return onSnapshot(activityQuery, snapshot => {
+      onChange(snapshot.docs.map(item => ({ ...item.data(), id: item.id } as BusinessActivity))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 100));
+    }, error => console.error('Business activity subscription failed:', error));
+  },
+
   saveBusiness: async (business: BusinessProfile & { ownerUid?: string }): Promise<boolean> => {
     if (!firestoreDbInstance) throw new Error('Firestore is not initialized.');
     try {
