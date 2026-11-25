@@ -16,10 +16,12 @@ import {
   Sparkles, 
   ArrowRight, 
   CheckCircle, 
-  Layers, 
   ChevronRight, 
   Clock,
-  Play
+  Play,
+  ShieldCheck,
+  UserPlus,
+  Activity
 } from 'lucide-react';
 
 export const BrandLandingPage: React.FC = () => {
@@ -78,10 +80,14 @@ export const BrandLandingPage: React.FC = () => {
               </div>
 
               {/* Trust Badges */}
-              <div className="pt-6 border-t border-slate-200 grid grid-cols-3 gap-4 text-slate-600 text-xs">
+              <div className="pt-6 border-t border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-4 text-slate-600 text-xs">
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-4 h-4 text-brand-500 shrink-0" />
                   <span>15+ Business Sectors</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4 text-brand-500 shrink-0" />
+                  <span>Role-Based Team Access</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-4 h-4 text-brand-500 shrink-0" />
@@ -89,7 +95,7 @@ export const BrandLandingPage: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-4 h-4 text-brand-500 shrink-0" />
-                  <span>Encrypted Firestore Sync</span>
+                  <span>Real-Time Firestore Sync</span>
                 </div>
               </div>
             </div>
@@ -166,6 +172,118 @@ export const BrandLandingPage: React.FC = () => {
         </div>
       </section>
 
+      {/* Team Access, Role Permissions & Live Audit Log */}
+      <section className="py-20 bg-white border-t border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-brand-500">Team Collaboration & Governance</h2>
+            <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+              Role-Based Team Access & Live Activity Tracking
+            </h3>
+            <p className="text-slate-600 text-sm sm:text-base">
+              Invite Managers and Employees with separate email-verified accounts. Every team member sets their own password, works within clear role permissions, and stays synced in real time.
+            </p>
+          </div>
+
+          {/* 3 Role Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 text-left">
+            <div className="p-6 rounded-2xl border border-brand-200 bg-brand-50/40 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-brand-900 text-white text-[11px] font-bold">Owner</span>
+                <ShieldCheck className="w-5 h-5 text-brand-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Full Workspace Control</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Manage business identity, receipt branding, and tax settings. Send or revoke team invite links anytime and monitor the live activity audit feed.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-brand-600 shrink-0" /> Invite & revoke Manager / Employee links</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-brand-600 shrink-0" /> Exclusive access to Settings & Activity Log</li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-teal-700 text-white text-[11px] font-bold">Manager</span>
+                <Users className="w-5 h-5 text-teal-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Operations & Catalog Control</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Oversee daily store operations with full product catalog management, customer directory controls, and receipt payment status updates.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" /> Add, edit, import & manage products</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" /> Toggle Paid/Pending & manage receipts</li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-slate-800 text-white text-[11px] font-bold">Employee</span>
+                <ReceiptIcon className="w-5 h-5 text-slate-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Fast Billing & Stock Updates</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Built for counter staff: create smart receipts, register customers, and update stock quantities without risking accidental deletions or price edits.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" /> Create receipts & update product stock</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" /> Protected against record deletions & settings</li>
+              </ul>
+            </div>
+          </div>
+
+          {/* 3 Collaboration & Sync Highlights */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-brand-100 text-brand-900 flex items-center justify-center shrink-0">
+                <UserPlus className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Email-Verified Invite Links</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Add staff during registration or from Settings. Each invite generates a secure <code className="font-mono text-brand-800">/join</code> link with email verification.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-900 flex items-center justify-center shrink-0">
+                <Activity className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Live Workspace Activity Log</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Owners see a real-time audit feed of receipts created, stock adjusted, customers updated, and team invites with timestamps.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-900 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Offline Queue & Cloud Rules</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Changes queue safely on-device if offline and auto-sync to Firestore, backed by strict role-enforced Firestore Security Rules.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-10 text-center">
+            <Link
+              to="/about"
+              className="inline-flex items-center gap-2 text-xs font-bold text-brand-800 hover:text-brand-900 underline"
+            >
+              <span>Learn more about our security architecture and team workflow</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* Founder & Brand Story Section */}
       <section className="py-16 bg-white border-y border-slate-200">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -200,6 +318,118 @@ export const BrandLandingPage: React.FC = () => {
                 </p>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Team Access, Role Permissions & Live Audit Log */}
+      <section className="py-20 bg-white border-t border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-brand-500">Team Collaboration & Governance</h2>
+            <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+              Role-Based Team Access & Live Activity Tracking
+            </h3>
+            <p className="text-slate-600 text-sm sm:text-base">
+              Invite Managers and Employees with separate email-verified accounts. Every team member sets their own password, works within clear role permissions, and stays synced in real time.
+            </p>
+          </div>
+
+          {/* 3 Role Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 text-left">
+            <div className="p-6 rounded-2xl border border-brand-200 bg-brand-50/40 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-brand-900 text-white text-[11px] font-bold">Owner</span>
+                <ShieldCheck className="w-5 h-5 text-brand-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Full Workspace Control</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Manage business identity, receipt branding, and tax settings. Send or revoke team invite links anytime and monitor the live activity audit feed.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-brand-600 shrink-0" /> Invite & revoke Manager / Employee links</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-brand-600 shrink-0" /> Exclusive access to Settings & Activity Log</li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-teal-700 text-white text-[11px] font-bold">Manager</span>
+                <Users className="w-5 h-5 text-teal-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Operations & Catalog Control</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Oversee daily store operations with full product catalog management, customer directory controls, and receipt payment status updates.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" /> Add, edit, import & manage products</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" /> Toggle Paid/Pending & manage receipts</li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-slate-800 text-white text-[11px] font-bold">Employee</span>
+                <ReceiptIcon className="w-5 h-5 text-slate-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Fast Billing & Stock Updates</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Built for counter staff: create smart receipts, register customers, and update stock quantities without risking accidental deletions or price edits.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" /> Create receipts & update product stock</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" /> Protected against record deletions & settings</li>
+              </ul>
+            </div>
+          </div>
+
+          {/* 3 Collaboration & Sync Highlights */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-brand-100 text-brand-900 flex items-center justify-center shrink-0">
+                <UserPlus className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Email-Verified Invite Links</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Add staff during registration or from Settings. Each invite generates a secure <code className="font-mono text-brand-800">/join</code> link with email verification.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-900 flex items-center justify-center shrink-0">
+                <Activity className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Live Workspace Activity Log</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Owners see a real-time audit feed of receipts created, stock adjusted, customers updated, and team invites with timestamps.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-900 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Offline Queue & Cloud Rules</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Changes queue safely on-device if offline and auto-sync to Firestore, backed by strict role-enforced Firestore Security Rules.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-10 text-center">
+            <Link
+              to="/about"
+              className="inline-flex items-center gap-2 text-xs font-bold text-brand-800 hover:text-brand-900 underline"
+            >
+              <span>Learn more about our security architecture and team workflow</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </div>
       </section>
@@ -281,6 +511,118 @@ export const BrandLandingPage: React.FC = () => {
         </div>
       </section>
 
+      {/* Team Access, Role Permissions & Live Audit Log */}
+      <section className="py-20 bg-white border-t border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-brand-500">Team Collaboration & Governance</h2>
+            <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+              Role-Based Team Access & Live Activity Tracking
+            </h3>
+            <p className="text-slate-600 text-sm sm:text-base">
+              Invite Managers and Employees with separate email-verified accounts. Every team member sets their own password, works within clear role permissions, and stays synced in real time.
+            </p>
+          </div>
+
+          {/* 3 Role Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 text-left">
+            <div className="p-6 rounded-2xl border border-brand-200 bg-brand-50/40 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-brand-900 text-white text-[11px] font-bold">Owner</span>
+                <ShieldCheck className="w-5 h-5 text-brand-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Full Workspace Control</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Manage business identity, receipt branding, and tax settings. Send or revoke team invite links anytime and monitor the live activity audit feed.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-brand-600 shrink-0" /> Invite & revoke Manager / Employee links</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-brand-600 shrink-0" /> Exclusive access to Settings & Activity Log</li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-teal-700 text-white text-[11px] font-bold">Manager</span>
+                <Users className="w-5 h-5 text-teal-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Operations & Catalog Control</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Oversee daily store operations with full product catalog management, customer directory controls, and receipt payment status updates.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" /> Add, edit, import & manage products</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" /> Toggle Paid/Pending & manage receipts</li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-slate-800 text-white text-[11px] font-bold">Employee</span>
+                <ReceiptIcon className="w-5 h-5 text-slate-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Fast Billing & Stock Updates</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Built for counter staff: create smart receipts, register customers, and update stock quantities without risking accidental deletions or price edits.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" /> Create receipts & update product stock</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" /> Protected against record deletions & settings</li>
+              </ul>
+            </div>
+          </div>
+
+          {/* 3 Collaboration & Sync Highlights */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-brand-100 text-brand-900 flex items-center justify-center shrink-0">
+                <UserPlus className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Email-Verified Invite Links</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Add staff during registration or from Settings. Each invite generates a secure <code className="font-mono text-brand-800">/join</code> link with email verification.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-900 flex items-center justify-center shrink-0">
+                <Activity className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Live Workspace Activity Log</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Owners see a real-time audit feed of receipts created, stock adjusted, customers updated, and team invites with timestamps.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-900 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Offline Queue & Cloud Rules</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Changes queue safely on-device if offline and auto-sync to Firestore, backed by strict role-enforced Firestore Security Rules.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-10 text-center">
+            <Link
+              to="/about"
+              className="inline-flex items-center gap-2 text-xs font-bold text-brand-800 hover:text-brand-900 underline"
+            >
+              <span>Learn more about our security architecture and team workflow</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* The Problems It Solves — Comparison Table */}
       <section className="py-20 bg-white border-t border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -353,6 +695,118 @@ export const BrandLandingPage: React.FC = () => {
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Team Access, Role Permissions & Live Audit Log */}
+      <section className="py-20 bg-white border-t border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-brand-500">Team Collaboration & Governance</h2>
+            <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+              Role-Based Team Access & Live Activity Tracking
+            </h3>
+            <p className="text-slate-600 text-sm sm:text-base">
+              Invite Managers and Employees with separate email-verified accounts. Every team member sets their own password, works within clear role permissions, and stays synced in real time.
+            </p>
+          </div>
+
+          {/* 3 Role Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 text-left">
+            <div className="p-6 rounded-2xl border border-brand-200 bg-brand-50/40 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-brand-900 text-white text-[11px] font-bold">Owner</span>
+                <ShieldCheck className="w-5 h-5 text-brand-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Full Workspace Control</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Manage business identity, receipt branding, and tax settings. Send or revoke team invite links anytime and monitor the live activity audit feed.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-brand-600 shrink-0" /> Invite & revoke Manager / Employee links</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-brand-600 shrink-0" /> Exclusive access to Settings & Activity Log</li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-teal-700 text-white text-[11px] font-bold">Manager</span>
+                <Users className="w-5 h-5 text-teal-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Operations & Catalog Control</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Oversee daily store operations with full product catalog management, customer directory controls, and receipt payment status updates.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" /> Add, edit, import & manage products</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" /> Toggle Paid/Pending & manage receipts</li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-slate-800 text-white text-[11px] font-bold">Employee</span>
+                <ReceiptIcon className="w-5 h-5 text-slate-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Fast Billing & Stock Updates</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Built for counter staff: create smart receipts, register customers, and update stock quantities without risking accidental deletions or price edits.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" /> Create receipts & update product stock</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" /> Protected against record deletions & settings</li>
+              </ul>
+            </div>
+          </div>
+
+          {/* 3 Collaboration & Sync Highlights */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-brand-100 text-brand-900 flex items-center justify-center shrink-0">
+                <UserPlus className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Email-Verified Invite Links</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Add staff during registration or from Settings. Each invite generates a secure <code className="font-mono text-brand-800">/join</code> link with email verification.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-900 flex items-center justify-center shrink-0">
+                <Activity className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Live Workspace Activity Log</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Owners see a real-time audit feed of receipts created, stock adjusted, customers updated, and team invites with timestamps.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-900 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Offline Queue & Cloud Rules</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Changes queue safely on-device if offline and auto-sync to Firestore, backed by strict role-enforced Firestore Security Rules.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-10 text-center">
+            <Link
+              to="/about"
+              className="inline-flex items-center gap-2 text-xs font-bold text-brand-800 hover:text-brand-900 underline"
+            >
+              <span>Learn more about our security architecture and team workflow</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </div>
       </section>
@@ -440,6 +894,118 @@ export const BrandLandingPage: React.FC = () => {
         </div>
       </section>
 
+      {/* Team Access, Role Permissions & Live Audit Log */}
+      <section className="py-20 bg-white border-t border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-brand-500">Team Collaboration & Governance</h2>
+            <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+              Role-Based Team Access & Live Activity Tracking
+            </h3>
+            <p className="text-slate-600 text-sm sm:text-base">
+              Invite Managers and Employees with separate email-verified accounts. Every team member sets their own password, works within clear role permissions, and stays synced in real time.
+            </p>
+          </div>
+
+          {/* 3 Role Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 text-left">
+            <div className="p-6 rounded-2xl border border-brand-200 bg-brand-50/40 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-brand-900 text-white text-[11px] font-bold">Owner</span>
+                <ShieldCheck className="w-5 h-5 text-brand-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Full Workspace Control</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Manage business identity, receipt branding, and tax settings. Send or revoke team invite links anytime and monitor the live activity audit feed.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-brand-600 shrink-0" /> Invite & revoke Manager / Employee links</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-brand-600 shrink-0" /> Exclusive access to Settings & Activity Log</li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-teal-700 text-white text-[11px] font-bold">Manager</span>
+                <Users className="w-5 h-5 text-teal-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Operations & Catalog Control</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Oversee daily store operations with full product catalog management, customer directory controls, and receipt payment status updates.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" /> Add, edit, import & manage products</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" /> Toggle Paid/Pending & manage receipts</li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-slate-800 text-white text-[11px] font-bold">Employee</span>
+                <ReceiptIcon className="w-5 h-5 text-slate-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Fast Billing & Stock Updates</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Built for counter staff: create smart receipts, register customers, and update stock quantities without risking accidental deletions or price edits.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" /> Create receipts & update product stock</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" /> Protected against record deletions & settings</li>
+              </ul>
+            </div>
+          </div>
+
+          {/* 3 Collaboration & Sync Highlights */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-brand-100 text-brand-900 flex items-center justify-center shrink-0">
+                <UserPlus className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Email-Verified Invite Links</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Add staff during registration or from Settings. Each invite generates a secure <code className="font-mono text-brand-800">/join</code> link with email verification.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-900 flex items-center justify-center shrink-0">
+                <Activity className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Live Workspace Activity Log</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Owners see a real-time audit feed of receipts created, stock adjusted, customers updated, and team invites with timestamps.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-900 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Offline Queue & Cloud Rules</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Changes queue safely on-device if offline and auto-sync to Firestore, backed by strict role-enforced Firestore Security Rules.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-10 text-center">
+            <Link
+              to="/about"
+              className="inline-flex items-center gap-2 text-xs font-bold text-brand-800 hover:text-brand-900 underline"
+            >
+              <span>Learn more about our security architecture and team workflow</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* Daily Operations Workflow */}
       <section className="py-20 bg-white border-t border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -501,6 +1067,118 @@ export const BrandLandingPage: React.FC = () => {
                 Review total daily revenue, breakdown by cash vs card, inspect top selling items, and balance accounts with 100% precision.
               </p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Team Access, Role Permissions & Live Audit Log */}
+      <section className="py-20 bg-white border-t border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-brand-500">Team Collaboration & Governance</h2>
+            <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+              Role-Based Team Access & Live Activity Tracking
+            </h3>
+            <p className="text-slate-600 text-sm sm:text-base">
+              Invite Managers and Employees with separate email-verified accounts. Every team member sets their own password, works within clear role permissions, and stays synced in real time.
+            </p>
+          </div>
+
+          {/* 3 Role Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 text-left">
+            <div className="p-6 rounded-2xl border border-brand-200 bg-brand-50/40 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-brand-900 text-white text-[11px] font-bold">Owner</span>
+                <ShieldCheck className="w-5 h-5 text-brand-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Full Workspace Control</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Manage business identity, receipt branding, and tax settings. Send or revoke team invite links anytime and monitor the live activity audit feed.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-brand-600 shrink-0" /> Invite & revoke Manager / Employee links</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-brand-600 shrink-0" /> Exclusive access to Settings & Activity Log</li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-teal-700 text-white text-[11px] font-bold">Manager</span>
+                <Users className="w-5 h-5 text-teal-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Operations & Catalog Control</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Oversee daily store operations with full product catalog management, customer directory controls, and receipt payment status updates.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" /> Add, edit, import & manage products</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" /> Toggle Paid/Pending & manage receipts</li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-slate-800 text-white text-[11px] font-bold">Employee</span>
+                <ReceiptIcon className="w-5 h-5 text-slate-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Fast Billing & Stock Updates</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Built for counter staff: create smart receipts, register customers, and update stock quantities without risking accidental deletions or price edits.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" /> Create receipts & update product stock</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" /> Protected against record deletions & settings</li>
+              </ul>
+            </div>
+          </div>
+
+          {/* 3 Collaboration & Sync Highlights */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-brand-100 text-brand-900 flex items-center justify-center shrink-0">
+                <UserPlus className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Email-Verified Invite Links</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Add staff during registration or from Settings. Each invite generates a secure <code className="font-mono text-brand-800">/join</code> link with email verification.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-900 flex items-center justify-center shrink-0">
+                <Activity className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Live Workspace Activity Log</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Owners see a real-time audit feed of receipts created, stock adjusted, customers updated, and team invites with timestamps.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-900 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Offline Queue & Cloud Rules</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Changes queue safely on-device if offline and auto-sync to Firestore, backed by strict role-enforced Firestore Security Rules.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-10 text-center">
+            <Link
+              to="/about"
+              className="inline-flex items-center gap-2 text-xs font-bold text-brand-800 hover:text-brand-900 underline"
+            >
+              <span>Learn more about our security architecture and team workflow</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </div>
       </section>
@@ -634,6 +1312,118 @@ export const BrandLandingPage: React.FC = () => {
         </div>
       </section>
 
+      {/* Team Access, Role Permissions & Live Audit Log */}
+      <section className="py-20 bg-white border-t border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-brand-500">Team Collaboration & Governance</h2>
+            <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+              Role-Based Team Access & Live Activity Tracking
+            </h3>
+            <p className="text-slate-600 text-sm sm:text-base">
+              Invite Managers and Employees with separate email-verified accounts. Every team member sets their own password, works within clear role permissions, and stays synced in real time.
+            </p>
+          </div>
+
+          {/* 3 Role Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 text-left">
+            <div className="p-6 rounded-2xl border border-brand-200 bg-brand-50/40 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-brand-900 text-white text-[11px] font-bold">Owner</span>
+                <ShieldCheck className="w-5 h-5 text-brand-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Full Workspace Control</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Manage business identity, receipt branding, and tax settings. Send or revoke team invite links anytime and monitor the live activity audit feed.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-brand-600 shrink-0" /> Invite & revoke Manager / Employee links</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-brand-600 shrink-0" /> Exclusive access to Settings & Activity Log</li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-teal-700 text-white text-[11px] font-bold">Manager</span>
+                <Users className="w-5 h-5 text-teal-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Operations & Catalog Control</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Oversee daily store operations with full product catalog management, customer directory controls, and receipt payment status updates.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" /> Add, edit, import & manage products</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" /> Toggle Paid/Pending & manage receipts</li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-slate-800 text-white text-[11px] font-bold">Employee</span>
+                <ReceiptIcon className="w-5 h-5 text-slate-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Fast Billing & Stock Updates</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Built for counter staff: create smart receipts, register customers, and update stock quantities without risking accidental deletions or price edits.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" /> Create receipts & update product stock</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" /> Protected against record deletions & settings</li>
+              </ul>
+            </div>
+          </div>
+
+          {/* 3 Collaboration & Sync Highlights */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-brand-100 text-brand-900 flex items-center justify-center shrink-0">
+                <UserPlus className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Email-Verified Invite Links</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Add staff during registration or from Settings. Each invite generates a secure <code className="font-mono text-brand-800">/join</code> link with email verification.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-900 flex items-center justify-center shrink-0">
+                <Activity className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Live Workspace Activity Log</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Owners see a real-time audit feed of receipts created, stock adjusted, customers updated, and team invites with timestamps.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-900 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Offline Queue & Cloud Rules</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Changes queue safely on-device if offline and auto-sync to Firestore, backed by strict role-enforced Firestore Security Rules.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-10 text-center">
+            <Link
+              to="/about"
+              className="inline-flex items-center gap-2 text-xs font-bold text-brand-800 hover:text-brand-900 underline"
+            >
+              <span>Learn more about our security architecture and team workflow</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* CTA Section */}
       <section className="py-16 bg-gradient-to-br from-brand-900 to-slate-900 text-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
@@ -662,6 +1452,118 @@ export const BrandLandingPage: React.FC = () => {
             >
               <span>See a Demo Workspace</span>
             </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Team Access, Role Permissions & Live Audit Log */}
+      <section className="py-20 bg-white border-t border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-brand-500">Team Collaboration & Governance</h2>
+            <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+              Role-Based Team Access & Live Activity Tracking
+            </h3>
+            <p className="text-slate-600 text-sm sm:text-base">
+              Invite Managers and Employees with separate email-verified accounts. Every team member sets their own password, works within clear role permissions, and stays synced in real time.
+            </p>
+          </div>
+
+          {/* 3 Role Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 text-left">
+            <div className="p-6 rounded-2xl border border-brand-200 bg-brand-50/40 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-brand-900 text-white text-[11px] font-bold">Owner</span>
+                <ShieldCheck className="w-5 h-5 text-brand-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Full Workspace Control</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Manage business identity, receipt branding, and tax settings. Send or revoke team invite links anytime and monitor the live activity audit feed.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-brand-600 shrink-0" /> Invite & revoke Manager / Employee links</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-brand-600 shrink-0" /> Exclusive access to Settings & Activity Log</li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-teal-700 text-white text-[11px] font-bold">Manager</span>
+                <Users className="w-5 h-5 text-teal-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Operations & Catalog Control</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Oversee daily store operations with full product catalog management, customer directory controls, and receipt payment status updates.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" /> Add, edit, import & manage products</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" /> Toggle Paid/Pending & manage receipts</li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 shadow-soft space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-slate-800 text-white text-[11px] font-bold">Employee</span>
+                <ReceiptIcon className="w-5 h-5 text-slate-700" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Fast Billing & Stock Updates</h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Built for counter staff: create smart receipts, register customers, and update stock quantities without risking accidental deletions or price edits.
+              </p>
+              <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" /> Create receipts & update product stock</li>
+                <li className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" /> Protected against record deletions & settings</li>
+              </ul>
+            </div>
+          </div>
+
+          {/* 3 Collaboration & Sync Highlights */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-brand-100 text-brand-900 flex items-center justify-center shrink-0">
+                <UserPlus className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Email-Verified Invite Links</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Add staff during registration or from Settings. Each invite generates a secure <code className="font-mono text-brand-800">/join</code> link with email verification.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-900 flex items-center justify-center shrink-0">
+                <Activity className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Live Workspace Activity Log</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Owners see a real-time audit feed of receipts created, stock adjusted, customers updated, and team invites with timestamps.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex items-start gap-3.5 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-900 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h5 className="font-bold text-sm text-slate-900">Offline Queue & Cloud Rules</h5>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Changes queue safely on-device if offline and auto-sync to Firestore, backed by strict role-enforced Firestore Security Rules.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-10 text-center">
+            <Link
+              to="/about"
+              className="inline-flex items-center gap-2 text-xs font-bold text-brand-800 hover:text-brand-900 underline"
+            >
+              <span>Learn more about our security architecture and team workflow</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </div>
       </section>

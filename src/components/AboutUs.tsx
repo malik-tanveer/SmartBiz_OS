@@ -13,9 +13,9 @@ import {
   Sparkles, 
   CheckCircle2, 
   ArrowRight, 
-  Database, 
   UserCheck,
   Check,
+  ShieldCheck,
 } from 'lucide-react';
 
 export const AboutUs: React.FC = () => {
@@ -23,11 +23,11 @@ export const AboutUs: React.FC = () => {
 
   const techStack = [
     { name: 'React 19 & TypeScript', desc: 'Type-safe enterprise front-end with zero-latency reactive state.' },
-    { name: 'Google Cloud Firestore', desc: 'NoSQL cloud database with real-time multi-device synchronization.' },
-    { name: 'jsPDF & HTML2Canvas', desc: 'Client-side vector & raster PDF rendering for zero-server latency.' },
-    { name: '80mm Thermal Engine', desc: 'Native browser printing support for standard retail POS hardware.' },
-    { name: 'Tailwind CSS System', desc: 'Custom enterprise palette (#0B2E33, #4F7C82, #93B1B5, #B8E3E9).' },
-    { name: 'Account-Linked Workspaces', desc: 'Business records are associated with a signed-in account and business; Firestore Security Rules control cloud access.' },
+    { name: 'Google Cloud Firestore & Offline Queue', desc: 'Real-time multi-device sync with automatic local write queuing and retry when reconnected.' },
+    { name: 'Role-Based Access & Firestore Rules', desc: 'Owner, Manager, and Employee permissions enforced across UI and Firestore Security Rules.' },
+    { name: 'Email-Verified Team Invitations', desc: 'Secure /join invite workflow where staff verify their email and set their own private password.' },
+    { name: 'jsPDF & 80mm Thermal Engine', desc: 'Client-side vector PDF rendering and native browser printing for retail POS hardware.' },
+    { name: 'Live Owner Activity Audit Feed', desc: 'Real-time workspace activity stream logging receipts, stock changes, customer edits, and invites.' },
   ];
 
  const solvedProblems = [
@@ -53,7 +53,15 @@ export const AboutUs: React.FC = () => {
   },
   {
     problem: 'Data Leaks Across Multiple Businesses',
-    solution: 'Workspace records are associated with your signed-in account and business. Firestore Security Rules in the Firebase project determine who can access cloud records; administrators should review those rules before using real customer data.'
+    solution: 'Workspace records are associated with your signed-in account and business. Firestore Security Rules in the Firebase project strictly enforce workspace isolation and role access.'
+  },
+  {
+    problem: 'Sharing One Password With Staff & Accidental Deletions',
+    solution: 'Invite Managers and Employees via unique email-verified /join links. Employees can create receipts and update stock without deleting records, editing catalog prices, or touching owner settings.'
+  },
+  {
+    problem: 'No Visibility Into Daily Staff Changes',
+    solution: 'Every receipt created, stock adjustment, customer update, and team invitation is recorded in the Owner’s live Workspace Activity feed with actor name, role, and timestamp.'
   }
 ];
 
@@ -188,8 +196,8 @@ export const AboutUs: React.FC = () => {
 
                 <div className="pt-2 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                   <div className="p-3 bg-white/5 rounded-xl border border-white/10">
-                    <span className="block text-2xl font-extrabold text-white">1</span>
-                    <span className="text-[11px] text-brand-200">Workspace per account</span>
+                    <span className="block text-2xl font-extrabold text-white">3</span>
+                    <span className="text-[11px] text-brand-200">Team Roles (Owner/Mgr/Emp)</span>
                   </div>
                   <div className="p-3 bg-white/5 rounded-xl border border-white/10">
                     <span className="block text-2xl font-extrabold text-white">15+</span>
@@ -273,6 +281,16 @@ export const AboutUs: React.FC = () => {
               <h3 className="text-lg font-bold text-slate-900">5. Real-Time Financial Analytics</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
                 Dynamic revenue graphs, payment method breakdowns (Cash, Credit Card, Bank Transfer, JazzCash/EasyPaisa), and profit margin intelligence.
+              </p>
+            </div>
+
+            <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-soft space-y-3">
+              <div className="w-12 h-12 rounded-xl bg-cyan-50 text-cyan-900 flex items-center justify-center font-bold">
+                <ShieldCheck className="w-6 h-6 text-cyan-600" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-900">6. Team Roles, Invites & Activity Log</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Invite Managers and Employees via email-verified links with separate passwords. Enforce role-based permissions and track all workspace changes in the Owner’s live activity feed.
               </p>
             </div>
 
