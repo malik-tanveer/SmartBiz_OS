@@ -74,7 +74,9 @@ interface BusinessContextType {
   firebaseProjectId: string | null;
   pendingCloudWriteCount: number;
   isSyncingCloudWrites: boolean;
+  isRefreshingWorkspace: boolean;
   retryCloudWrites: () => Promise<void>;
+  refreshWorkspace: (options?: { onAfterRefresh?: () => Promise<void> | void; label?: string }) => Promise<boolean>;
   connectFirebase: (config: FirebaseConfig) => Promise<boolean>;
   disconnectFirebase: () => void;
   syncToCloud: () => Promise<{ success: boolean; count: number; error?: string }>;
@@ -284,6 +286,7 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     }
   });
   const [isSyncingCloudWrites, setIsSyncingCloudWrites] = useState(false);
+  const [isRefreshingWorkspace, setIsRefreshingWorkspace] = useState(false);
   const pendingWritesRef = useRef(pendingCloudWrites);
   const isFlushingWritesRef = useRef(false);
   const retryTimerRef = useRef<number | null>(null);
@@ -995,24 +998,96 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
     return res;
   };
 
-  const syncFromCloud = async (): Promise<boolean> => {
-    if (demoMode) return false;
-    const cloudData = await firestoreService.fetchAllForBusiness(activeBusiness.id);
-    if (cloudData) {
-      if (cloudData.business) {
-        setBusinesses(prev => prev.map(b => b.id === cloudData.business!.id ? cloudData.business! : b));
+  const refreshWorkspace = useCallback(async (options?: {
+    onAfterRefresh?: () => Promise<void> | void;
+    label?: string;
+  }): Promise<boolean> => {
+    if (isRefreshingWorkspace) return false;
+    setIsRefreshingWorkspace(true);
+    try {
+      if (demoMode) {
+        if (options?.onAfterRefresh) await options.onAfterRefresh();
+        addToast({
+          type: 'success',
+          title: 'Refreshed in Place',
+          message: `${options?.label || 'Demo workspace'} updated without reloading the page.`
+        });
+        return true;
       }
-      setAllProducts(prev => [...prev.filter(p => p.businessId !== activeBusiness.id), ...cloudData.products]);
-      setAllCustomers(prev => [...prev.filter(c => c.businessId !== activeBusiness.id), ...cloudData.customers]);
-      setAllReceipts(prev => [...prev.filter(r => r.businessId !== activeBusiness.id), ...cloudData.receipts]);
+
+      if (!isFirebaseConnected || !firestoreService.isReady()) {
+        if (options?.onAfterRefresh) await options.onAfterRefresh();
+        addToast({
+          type: 'info',
+          title: 'Local View Refreshed',
+          message: 'Workspace data updated in place.'
+        });
+        return false;
+      }
+
+      await flushPendingCloudWrites();
+      const cloudData = await firestoreService.fetchAllForBusiness(activeBusiness.id);
+      if (!cloudData) {
+        addToast({
+          type: 'error',
+          title: 'Refresh Failed',
+          message: 'Could not reach Cloud Firestore. Your local changes remain saved on this device.'
+        });
+        return false;
+      }
+
+      const pendingBiz = pendingWritesRef.current.find(
+        task => task.ownerUid === currentUser?.firebaseUid && task.collection === 'businesses' && task.docId === activeBusiness.id
+      );
+      const latestBiz = pendingBiz?.operation === 'save' ? (pendingBiz.payload as BusinessProfile) : cloudData.business;
+      if (latestBiz) {
+        setBusinesses(prev => [...prev.filter(b => b.id !== latestBiz.id), latestBiz]);
+      }
+
+      setAllProducts(prev => [
+        ...prev.filter(p => p.businessId !== activeBusiness.id),
+        ...mergePendingWrites('products', cloudData.products, activeBusiness.id)
+      ]);
+      setAllCustomers(prev => [
+        ...prev.filter(c => c.businessId !== activeBusiness.id),
+        ...mergePendingWrites('customers', cloudData.customers, activeBusiness.id)
+      ]);
+      setAllReceipts(prev => [
+        ...prev.filter(r => r.businessId !== activeBusiness.id),
+        ...mergePendingWrites('receipts', cloudData.receipts, activeBusiness.id)
+      ]);
+
+      if (currentUser?.role === 'owner') {
+        const latestActivity = await firestoreService.getBusinessActivity(activeBusiness.id);
+        setActivities(latestActivity);
+      }
+
+      if (options?.onAfterRefresh) {
+        await options.onAfterRefresh();
+      }
+
       addToast({
         type: 'success',
-        title: 'Cloud Data Pulled',
-        message: 'Workspace refreshed from Cloud Firestore.'
+        title: 'Refreshed in Place',
+        message: `${options?.label || 'Workspace'} updated with latest data without reloading.`
       });
       return true;
+    } catch (error) {
+      console.error('In-place workspace refresh error:', error);
+      addToast({
+        type: 'error',
+        title: 'Refresh Error',
+        message: 'Could not refresh workspace data right now.'
+      });
+      return false;
+    } finally {
+      setIsRefreshingWorkspace(false);
     }
-    return false;
+  }, [activeBusiness.id, addToast, currentUser?.firebaseUid, currentUser?.role, demoMode, flushPendingCloudWrites, isFirebaseConnected, isRefreshingWorkspace]);
+
+  const syncFromCloud = async (): Promise<boolean> => {
+    if (demoMode) return false;
+    return refreshWorkspace({ label: 'Cloud workspace' });
   };
 
   // Business operations
@@ -1549,7 +1624,9 @@ export const BusinessProvider: React.FC<{ children: React.ReactNode; demoMode?: 
         firebaseProjectId,
         pendingCloudWriteCount: pendingCloudWrites.filter(task => task.ownerUid === currentUser?.firebaseUid).length,
         isSyncingCloudWrites,
+        isRefreshingWorkspace,
         retryCloudWrites,
+        refreshWorkspace,
         connectFirebase,
         disconnectFirebase,
         syncToCloud,

@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useBusiness } from '../context/BusinessContext';
 import { BUSINESS_CATEGORIES, CURRENCY_OPTIONS } from '../data/categories';
 import { BusinessCategory, TeamInvitation, TeamRole } from '../types';
+import { RefreshButton } from './RefreshButton';
 import { 
   Building2, 
   User, 
@@ -39,7 +40,8 @@ export const BusinessSettingsView: React.FC<BusinessSettingsViewProps> = ({ onOp
     getTeamInvitations,
     inviteTeamMember,
     revokeTeamInvitation,
-    activities
+    activities,
+    refreshWorkspace
   } = useBusiness();
 
   const [teamInvitations, setTeamInvitations] = useState<TeamInvitation[]>([]);
@@ -50,10 +52,20 @@ export const BusinessSettingsView: React.FC<BusinessSettingsViewProps> = ({ onOp
   const [inviteLink, setInviteLink] = useState('');
   const [isInviting, setIsInviting] = useState(false);
 
-  useEffect(() => {
+  const loadTeamInvitations = useCallback(async () => {
     if (currentUser?.role !== 'owner') return;
-    void getTeamInvitations().then(setTeamInvitations).catch(error => setInviteError(error.message));
-  }, [currentUser?.role, activeBusiness.id]);
+    try {
+      const list = await getTeamInvitations();
+      setTeamInvitations(list);
+      setInviteError('');
+    } catch (error: any) {
+      setInviteError(error?.message || 'Could not load team invitations.');
+    }
+  }, [currentUser?.role, getTeamInvitations]);
+
+  useEffect(() => {
+    void loadTeamInvitations();
+  }, [loadTeamInvitations, activeBusiness.id]);
 
   const handleInvite = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -183,6 +195,101 @@ export const BusinessSettingsView: React.FC<BusinessSettingsViewProps> = ({ onOp
     });
   };
 
+  const getReportData = () => ({
+    business: activeBusiness,
+    products,
+    customers,
+    receipts,
+    exportedAt: new Date().toISOString(),
+    system: 'SmartBiz OS',
+  });
+
+  const downloadReport = (content: string, mimeType: string, extension: string) => {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `${activeBusiness.name.replace(/[^A-Za-z0-9]/g, '_')}_Report.${extension}`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const reportRecord = (value: unknown): Record<string, unknown> =>
+    value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+
+  const reportValue = (value: unknown): string => {
+    if (value == null || value === '') return '';
+    if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+    return typeof value === 'object' ? JSON.stringify(value) : String(value);
+  };
+
+  const reportField = (record: Record<string, unknown>, names: string[]) => {
+    const key = Object.keys(record).find(candidate => names.includes(candidate.toLowerCase()));
+    return key ? record[key] : '';
+  };
+
+  const reportLabel = (key: string) => key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .replace(/^\w/, char => char.toUpperCase());
+
+  const handleExportPdf = () => {
+    const report = getReportData();
+    const popup = window.open('', '_blank');
+    if (!popup) {
+      addToast({ type: 'error', title: 'Could not open report', message: 'Allow pop-ups to print or save this report as PDF.' });
+      return;
+    }
+    const escapeHtml = (value: unknown) => {
+      const text = reportValue(value) || '—';
+      return text.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
+    };
+    const sections = [
+      ['Business details', [reportRecord(report.business)]],
+      ['Products', report.products],
+      ['Customers', report.customers],
+      ['Receipts', report.receipts],
+    ] as const;
+    const receiptRecords = report.receipts.map(reportRecord);
+    const pendingCount = receiptRecords.filter(record => /pending|unpaid|due/i.test(String(reportField(record, ['status', 'state'])))).length;
+    const salesTotal = receiptRecords.reduce((sum, record) => {
+      const amount = Number(reportField(record, ['amount', 'total', 'grandtotal']));
+      return sum + (Number.isFinite(amount) ? amount : 0);
+    }, 0);
+    const sectionsHtml = sections.map(([title, values]) => {
+      const items = values.map(reportRecord);
+      const recordsHtml = items.map((item, index) => {
+        const identity = reportField(item, ['name', 'title', 'id']);
+        const heading = title === 'Business details' ? activeBusiness.name : `${title.slice(0, -1)} ${reportValue(identity) || index + 1}`;
+        const rows = Object.entries(item)
+          .filter(([key, value]) => value != null && value !== '' && !/(?:image|logo|photo|picture|avatar|url|uri)/i.test(key))
+          .map(([key, value]) => `<tr><th>${escapeHtml(reportLabel(key))}</th><td>${escapeHtml(value)}</td></tr>`)
+          .join('');
+        return `<article><h3>${escapeHtml(heading)}</h3><table><tbody>${rows || '<tr><td>No details available.</td></tr>'}</tbody></table></article>`;
+      }).join('');
+      return `<section><h2>${title} <span>(${items.length})</span></h2>${recordsHtml || '<p class="empty">No records available.</p>'}</section>`;
+    }).join('');
+    const contact = [activeBusiness.phone, activeBusiness.email].filter(Boolean).join(' · ');
+    const location = [activeBusiness.address, activeBusiness.city, activeBusiness.country].filter(Boolean).join(', ');
+    popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(activeBusiness.name)} — Business report</title><style>
+      *{box-sizing:border-box}body{font:13px Arial,Helvetica,sans-serif;color:#1f2937;margin:0;background:#f8fafc}.page{max-width:900px;margin:28px auto;background:#fff;padding:36px 42px;border:1px solid #e5e7eb}
+      header{display:flex;align-items:center;gap:20px;padding-bottom:22px;border-bottom:3px solid #0f766e}.logo{width:82px;height:82px;object-fit:contain;border:1px solid #e5e7eb;border-radius:10px;padding:5px}.brand h1{font-size:25px;margin:0 0 6px;color:#111827}.brand p{margin:3px 0;color:#4b5563}.subtitle{font-size:14px;color:#0f766e!important;font-weight:700}
+      .generated{color:#6b7280;font-size:11px;margin:14px 0 20px}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}.metric{border:1px solid #dbe3e7;background:#f8fafc;border-radius:8px;padding:12px}.metric strong{display:block;font-size:19px;color:#0f766e;margin-bottom:4px}.metric span{font-size:11px;color:#4b5563}.sales{margin:10px 0 28px}
+      h2{font-size:17px;margin:28px 0 12px;padding-bottom:7px;border-bottom:1px solid #cbd5e1;color:#111827}h2 span{font-size:13px;color:#64748b}article{margin:0 0 14px;break-inside:avoid}h3{font-size:13px;margin:0;padding:8px 10px;background:#f1f5f9;border:1px solid #dbe3e7;border-bottom:0}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px solid #dbe3e7;padding:7px 9px;text-align:left;overflow-wrap:anywhere;vertical-align:top}th{width:30%;font-weight:600;background:#fbfdff;color:#475569}.empty{color:#64748b;font-style:italic}.footer{border-top:1px solid #e5e7eb;margin-top:30px;padding-top:12px;color:#6b7280;font-size:10px}
+      @media print{body{background:#fff}.page{max-width:none;margin:0;border:0;padding:12mm}h2{break-after:avoid}article{break-inside:avoid}}
+      @media(max-width:600px){.page{margin:0;padding:20px}.summary{grid-template-columns:repeat(2,1fr)}}
+      </style></head><body><main class="page"><header><div class="brand"><h1>${escapeHtml(activeBusiness.name)}</h1><p class="subtitle">Business report</p>${location ? `<p>${escapeHtml(location)}</p>` : ''}${contact ? `<p>${escapeHtml(contact)}</p>` : ''}</div></header>
+      <p class="generated">Generated ${escapeHtml(new Date(report.exportedAt).toLocaleString())}</p>
+      <div class="summary"><div class="metric"><strong>${report.products.length}</strong><span>Products</span></div><div class="metric"><strong>${report.customers.length}</strong><span>Customers</span></div><div class="metric"><strong>${report.receipts.length}</strong><span>Receipts / sales</span></div><div class="metric"><strong>${pendingCount}</strong><span>Pending / unpaid receipts</span></div></div>
+      <div class="metric sales"><strong>${escapeHtml(activeBusiness.currencySymbol || activeBusiness.currency || '')} ${salesTotal.toFixed(2)}</strong><span>Total recorded receipt value</span></div>
+      ${sectionsHtml}<div class="footer">${escapeHtml(activeBusiness.name)} · Business records · ${escapeHtml(report.system)}</div></main>
+      <script>window.onload=()=>window.print();</script></body></html>`);
+    popup.document.close();
+    addToast({ type: 'success', title: 'Report Ready', message: 'Use the print dialog to save the report as a PDF.' });
+  };
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-8 text-left">
       {/* Top Header */}
@@ -201,13 +308,20 @@ export const BusinessSettingsView: React.FC<BusinessSettingsViewProps> = ({ onOp
           </p>
         </div>
 
-        <button
-          onClick={handleSaveProfile}
-          className="px-6 py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-soft hover:shadow-premium flex items-center gap-2 transition-all self-start sm:self-auto"
-        >
-          <Save className="w-4 h-4 text-brand-200" />
-          <span>Save Changes</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <RefreshButton
+            sectionLabel="Settings & Team"
+            onRefresh={() => refreshWorkspace({ label: 'Settings & Team', onAfterRefresh: loadTeamInvitations })}
+            className="py-2.5"
+          />
+          <button
+            onClick={handleSaveProfile}
+            className="px-6 py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-soft hover:shadow-premium flex items-center gap-2 transition-all"
+          >
+            <Save className="w-4 h-4 text-brand-200" />
+            <span>Save Changes</span>
+          </button>
+        </div>
       </div>
 
       <form onSubmit={handleSaveProfile} className="space-y-6">
@@ -452,9 +566,15 @@ export const BusinessSettingsView: React.FC<BusinessSettingsViewProps> = ({ onOp
 
 
       {currentUser?.role === 'owner' && <section className="bg-white p-6 rounded-2xl border border-slate-200 shadow-soft space-y-5">
-        <div>
-          <h2 className="text-lg font-extrabold text-slate-900">Team Access & Activity</h2>
-          <p className="text-xs text-slate-500 mt-1">Invite staff with separate accounts. Team members verify their email and choose their own password.</p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-extrabold text-slate-900">Team Access & Activity</h2>
+            <p className="text-xs text-slate-500 mt-1">Invite staff with separate accounts. Team members verify their email and choose their own password.</p>
+          </div>
+          <RefreshButton
+            label="Refresh Team & Activity"
+            onRefresh={() => refreshWorkspace({ label: 'Team & Activity', onAfterRefresh: loadTeamInvitations })}
+          />
         </div>
         <form onSubmit={handleInvite} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end rounded-xl bg-slate-50 border border-slate-200 p-4">
           <label className="text-xs font-semibold text-slate-700">Full name
@@ -507,13 +627,20 @@ export const BusinessSettingsView: React.FC<BusinessSettingsViewProps> = ({ onOp
             <p className="text-[11px] text-slate-500">
               Download a complete JSON snapshot of your products, customers, and receipts.
             </p>
-            <button
-              onClick={handleExportBackup}
-              className="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 flex items-center gap-1.5"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Export JSON</span>
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {currentUser?.role !== 'owner' && <button
+                onClick={handleExportBackup}
+                className="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 flex items-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Export JSON</span>
+              </button>}
+              {currentUser?.role === 'owner' && <>
+                <button onClick={handleExportPdf} className="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                  <FileText className="w-3.5 h-3.5" /><span>Export PDF</span>
+                </button>
+              </>}
+            </div>
           </div>
 
 

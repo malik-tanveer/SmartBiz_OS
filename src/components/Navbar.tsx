@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useBusiness } from '../context/BusinessContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from './ThemeToggle';
+import { RefreshButton } from './RefreshButton';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import {
   Building2,
@@ -27,40 +28,24 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenFirebaseSync
 }) => {
   const {
-    activeBusiness,
-    businesses,
-    switchBusiness,
-    setIsRegisterModalOpen,
-    suggestions,
-    completedChecklistCount,
-    totalChecklistCount,
-    isFirebaseConnected,
-    firebaseProjectId,
     currentUser,
     logoutUser,
-    workspaceBasePath,
-    isDemoMode
+    workspaceBasePath
   } = useBusiness();
 
   const navigate = useNavigate();
-  const [isBusinessMenuOpen, setIsBusinessMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const activeSuggestions = suggestions.filter(s => !s.isDismissed);
-  useEscapeKey(isBusinessMenuOpen, () => setIsBusinessMenuOpen(false));
   useEscapeKey(isUserMenuOpen, () => setIsUserMenuOpen(false));
 
   const handleLogout = async () => {
     setIsUserMenuOpen(false);
-    if (isDemoMode) {
-      navigate('/signup');
-      return;
-    }
     await logoutUser();
     navigate('/login');
   };
 
   return (
-    <nav className="sticky top-0 z-30 bg-white border-b border-slate-200 no-print">
+    <>
+    <nav className="fixed inset-x-0 top-0 z-30 bg-white border-b border-slate-200 no-print">
       <div className="px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Left Side: Mobile Menu Button + Brand Logo & Business Title */}
         <div className="flex items-center gap-3">
@@ -93,109 +78,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </Link>
 
-          <div className="hidden md:block h-6 w-px bg-slate-200 mx-1"></div>
-
-          {isDemoMode && (
-            <span className="hidden sm:inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-800">
-              Demo
-            </span>
-          )}
-
-          {/* Active Business Switcher Dropdown */}
-          <div className="relative">
-            <button
-              onClick={() => !isDemoMode && setIsBusinessMenuOpen(!isBusinessMenuOpen)}
-              disabled={isDemoMode}
-              aria-expanded={isBusinessMenuOpen}
-              aria-controls="business-workspace-menu"
-              aria-haspopup="true"
-              className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition-colors text-left border border-slate-200"
-            >
-              <div className="w-6 h-6 rounded-md bg-brand-900 text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
-                {activeBusiness.logoUrl ? (
-                  <img src={activeBusiness.logoUrl} alt="" className="w-full h-full object-contain bg-white" />
-                ) : (
-                  activeBusiness.name.charAt(0)
-                )}
-              </div>
-              <div className="max-w-[140px] sm:max-w-[180px] truncate">
-                <span className="block text-xs font-bold text-slate-900 truncate leading-tight">
-                  {activeBusiness.name}
-                </span>
-                <span className="block text-[10px] text-slate-500 truncate">
-                  {activeBusiness.category}
-                </span>
-              </div>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            </button>
-
-            {/* Dropdown Menu */}
-            {isBusinessMenuOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setIsBusinessMenuOpen(false)}
-                />
-                <div id="business-workspace-menu" aria-label="Business workspaces" className="absolute left-0 mt-2 w-72 bg-white rounded-2xl shadow-premium border border-slate-200 py-2 z-50 animate-in fade-in zoom-in-95">
-                  <div className="px-3 py-2 border-b border-slate-100">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                      Switch Business Workspace
-                    </span>
-                  </div>
-
-                  <div className="max-h-60 overflow-y-auto py-1">
-                    {businesses.map((biz) => {
-                      const isActive = biz.id === activeBusiness.id;
-                      return (
-                        <button
-                          key={biz.id}
-                          onClick={() => {
-                            switchBusiness(biz.id);
-                            setIsBusinessMenuOpen(false);
-                          }}
-                          className={`w-full px-3 py-2 text-left flex items-center justify-between text-xs transition-colors ${isActive ? 'bg-brand-50 text-brand-900 font-bold' : 'text-slate-700 hover:bg-slate-50'
-                            }`}
-                        >
-                          <div className="flex items-center gap-2.5 truncate">
-                            <div className="w-7 h-7 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-xs font-bold shrink-0">
-                              {biz.logoUrl ? (
-                                <img src={biz.logoUrl} alt="" className="w-full h-full object-contain p-0.5" />
-                              ) : (
-                                biz.name.charAt(0)
-                              )}
-                            </div>
-                            <div className="truncate">
-                              <span className="block truncate font-semibold">{biz.name}</span>
-                              <span className="block text-[10px] text-slate-400 font-normal">{biz.category}</span>
-                            </div>
-                          </div>
-                          {isActive && <Check className="w-4 h-4 text-brand-500 shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="border-t border-slate-100 pt-2 px-2">
-                    <button
-                      onClick={() => {
-                        setIsBusinessMenuOpen(false);
-                        setIsRegisterModalOpen(true);
-                      }}
-                      className="w-full py-2 px-3 text-xs font-bold text-brand-900 hover:bg-brand-50 rounded-xl flex items-center gap-2 transition-colors"
-                    >
-                      <Plus className="w-4 h-4 text-brand-500" />
-                      <span>Register Another Business</span>
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
         </div>
 
-        {/* Right Side: Theme Toggle, Quick Actions, User Menu */}
+        {/* Right Side: Theme Toggle, In-Place Refresh, Quick Actions, User Menu */}
         <div className="flex items-center gap-2 sm:gap-3">
           <ThemeToggle />
+          <RefreshButton compact sectionLabel="Workspace" title="Refresh workspace data in place (without reloading page)" />
 
           {/* Quick Add Product */}
           <Link
@@ -259,10 +147,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                         </span>
                       </div>
                     </div>
-                    {isFirebaseConnected && (
-                      <div className="mt-2 flex items-center gap-1.5 text-[10px] text-emerald-700 font-semibold">
-                      </div>
-                    )}
                   </div>
 
                   {/* Quick Nav Links */}
@@ -302,7 +186,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       className="w-full px-3 py-2.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl flex items-center gap-2 transition-colors"
                     >
                       <LogOut className="w-3.5 h-3.5" />
-                      <span>{isDemoMode ? 'Exit Demo' : 'Log Out'}</span>
+                      <span>Log Out</span>
                     </button>
                   </div>
                 </div>
@@ -312,5 +196,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
     </nav>
+    <div className="h-16" aria-hidden="true" />
+    </>
   );
 };

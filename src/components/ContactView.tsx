@@ -92,7 +92,7 @@ export const ContactView: React.FC = () => {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-100 border border-brand-200 text-brand-900 text-xs font-bold">
             <MessageSquare className="w-4 h-4 text-brand-500" />
-            <span>We are here to help your business thrive</span>
+            <span>Product help, technical support, and feedback</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
@@ -100,7 +100,7 @@ export const ContactView: React.FC = () => {
           </h1>
 
           <p className="text-slate-600 text-sm sm:text-base max-w-2xl mx-auto">
-            Have a question about receipt templates, thermal printers, Database synchronization, or custom features? Reach out directly to Tanveer and our dedicated team.
+            Need help setting up receipt templates or thermal printers, troubleshooting database synchronization, or exploring custom features? Contact Tanveer and our support team. Share the details of your question and we’ll help you find the right solution.
           </p>
         </div>
       </section>

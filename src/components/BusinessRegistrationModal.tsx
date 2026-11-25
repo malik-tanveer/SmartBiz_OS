@@ -219,10 +219,11 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="business-registration-title" tabIndex={-1} className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden text-left animate-in fade-in zoom-in-95 duration-200">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="business-registration-title" tabIndex={-1} className="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] shadow-2xl shadow-slate-950/20 border border-white/60 overflow-hidden text-left animate-in fade-in zoom-in-95 duration-200">
         
         {/* Modal Top Header with Brand */}
-        <div className="bg-brand-900 text-white p-6 relative">
+        <div className="bg-gradient-to-br from-brand-900 via-brand-900 to-brand-700 text-white p-6 md:p-7 relative overflow-hidden">
+          <div className="absolute -right-10 -top-16 h-48 w-48 rounded-full bg-white/5 blur-2xl pointer-events-none" />
           <button
             onClick={() => setIsRegisterModalOpen(false)}
             className="absolute top-5 right-5 text-white/70 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors"
@@ -231,39 +232,39 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
             <X className="w-5 h-5" />
           </button>
 
-          <div className="flex items-center gap-3 mb-4">
+          <div className="flex items-center gap-3 mb-5 relative">
             <img 
               src="/brand-logo.jpg" 
               alt="Brand Logo" 
               className="w-10 h-10 rounded-xl object-contain bg-white/10 p-0.5 border border-white/20"
             />
             <div>
-              <h2 id="business-registration-title" className="text-xl font-bold tracking-tight">Business Registration</h2>
-              <p className="text-xs text-brand-200">Create your independent digital management workspace</p>
+              <h2 id="business-registration-title" className="text-xl font-extrabold tracking-tight">Business Registration</h2>
+              <p className="text-xs text-brand-200 mt-0.5">Create your independent digital management workspace</p>
             </div>
           </div>
 
           {/* Stepper Progress Bar */}
-          <div className="grid grid-cols-3 gap-2 pt-2">
-            <div className={`h-1.5 rounded-full transition-all ${currentStep >= 1 ? 'bg-brand-200' : 'bg-white/20'}`} />
-            <div className={`h-1.5 rounded-full transition-all ${currentStep >= 2 ? 'bg-brand-200' : 'bg-white/20'}`} />
-            <div className={`h-1.5 rounded-full transition-all ${currentStep >= 3 ? 'bg-brand-200' : 'bg-white/20'}`} />
+          <div className="grid grid-cols-3 gap-2 pt-2 relative">
+            <div className={`h-1.5 rounded-full transition-all duration-500 ${currentStep >= 1 ? 'bg-white' : 'bg-white/20'}`} />
+            <div className={`h-1.5 rounded-full transition-all duration-500 ${currentStep >= 2 ? 'bg-white' : 'bg-white/20'}`} />
+            <div className={`h-1.5 rounded-full transition-all duration-500 ${currentStep >= 3 ? 'bg-white' : 'bg-white/20'}`} />
           </div>
 
-          <div className="flex justify-between text-[11px] font-semibold text-brand-200 pt-2">
-            <span className={currentStep === 1 ? 'text-white' : ''}>1. Owner Details</span>
-            <span className={currentStep === 2 ? 'text-white' : ''}>2. Business Profile</span>
-            <span className={currentStep === 3 ? 'text-white' : ''}>3. Category</span>
+          <div className="flex justify-between text-[10px] sm:text-[11px] font-semibold text-brand-200 pt-2 relative">
+            <span className={currentStep === 1 ? 'text-white' : ''}>01 <span className="hidden sm:inline">·</span> Owner Details</span>
+            <span className={currentStep === 2 ? 'text-white' : ''}>02 <span className="hidden sm:inline">·</span> Business Profile</span>
+            <span className={currentStep === 3 ? 'text-white' : ''}>03 <span className="hidden sm:inline">·</span> Category</span>
           </div>
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 md:p-8">
-          {formError && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{formError}</div>}
+        <div className="p-5 md:p-8 max-h-[calc(92vh-150px)] overflow-y-auto bg-gradient-to-b from-white to-slate-50/70">
+          {formError && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 shadow-sm">{formError}</div>}
           {/* STEP 1: OWNER INFORMATION */}
           {currentStep === 1 && (
-            <form onSubmit={handleNextFromStep1} className="space-y-4">
-              <div className="border-b border-slate-100 pb-3 mb-4">
+            <form onSubmit={handleNextFromStep1} className="space-y-5">
+              <div className="border-b border-slate-200/80 pb-4 mb-5">
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                   <User className="w-4 h-4 text-brand-500" />
                   <span>Owner Account Information</span>
@@ -365,8 +366,8 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
 
           {/* STEP 2: BUSINESS INFORMATION */}
           {currentStep === 2 && (
-            <form onSubmit={handleNextFromStep2} className="space-y-4">
-              <div className="border-b border-slate-100 pb-3 mb-4 flex items-center justify-between">
+            <form onSubmit={handleNextFromStep2} className="space-y-5">
+              <div className="border-b border-slate-200/80 pb-4 mb-5 flex items-center justify-between gap-3">
                 <div>
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                     <Building2 className="w-4 h-4 text-brand-500" />
@@ -379,7 +380,7 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
                 <button
                   type="button"
                   onClick={handleSkipOptionalStep2}
-                  className="text-xs font-semibold text-brand-600 hover:text-brand-800 underline"
+                  className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-brand-700 hover:text-brand-900 hover:bg-brand-50 transition-colors"
                 >
                   Skip optional info
                 </button>
@@ -468,9 +469,9 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
                     <img 
                       src={businessLogoUrl} 
                       alt="Logo preview" 
-                      className="w-12 h-12 rounded-xl object-contain border border-slate-200 bg-slate-50 p-1"
+                      className="w-14 h-14 rounded-2xl object-contain border border-slate-200 bg-white p-1.5 shadow-sm"
                     />
-                    <label className="cursor-pointer px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 border border-slate-300">
+                    <label className="cursor-pointer px-3 py-2 bg-white hover:bg-brand-50 text-slate-700 hover:text-brand-800 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-slate-200 hover:border-brand-300 shadow-sm transition-colors">
                       <Upload className="w-3.5 h-3.5" />
                       <span>Upload Logo</span>
                       <input 
@@ -524,8 +525,8 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
 
           {/* STEP 3: BUSINESS CATEGORY SELECTION */}
           {currentStep === 3 && (
-            <form onSubmit={handleFinalSubmit} className="space-y-4">
-              <div className="border-b border-slate-100 pb-3 mb-3">
+            <form onSubmit={handleFinalSubmit} className="space-y-5">
+              <div className="border-b border-slate-200/80 pb-4 mb-4">
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                   <Layers className="w-4 h-4 text-brand-500" />
                   <span>Select Business Category</span>
@@ -536,7 +537,7 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
               </div>
 
               {/* Categories Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto p-1 border border-slate-200 rounded-2xl bg-slate-50">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-64 overflow-y-auto p-2 border border-slate-200 rounded-2xl bg-slate-100/70 shadow-inner">
                 {BUSINESS_CATEGORIES.map((cat) => {
                   const isSelected = selectedCategory === cat.id;
                   return (
@@ -544,10 +545,10 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
                       key={cat.id}
                       type="button"
                       onClick={() => setSelectedCategory(cat.id)}
-                      className={`p-3 rounded-xl border text-left transition-all relative flex flex-col justify-between ${
+                      className={`min-h-[76px] p-3.5 rounded-xl border text-left transition-all duration-200 relative flex flex-col justify-between hover:-translate-y-0.5 ${
                         isSelected 
-                          ? 'bg-brand-900 text-white border-brand-900 shadow-soft' 
-                          : 'bg-white text-slate-800 border-slate-200 hover:border-brand-300'
+                          ? 'bg-gradient-to-br from-brand-900 to-brand-700 text-white border-brand-800 shadow-lg shadow-brand-900/15 ring-2 ring-brand-200' 
+                          : 'bg-white text-slate-800 border-slate-200 hover:border-brand-300 hover:shadow-md'
                       }`}
                     >
                       <div className="flex items-start justify-between">
@@ -579,23 +580,24 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
                 </div>
               )}
 
-              <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Invite Your Team (Optional)</h3>
+                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2"><User className="h-4 w-4 text-brand-600" /> Invite Your Team <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Optional</span></h3>
                   <p className="text-[11px] text-slate-500 mt-1">Add a Manager and/or Employee now. Each person receives a separate link and sets their own password.</p>
                 </div>
                 {([
                   { role: 'manager' as const, title: 'Manager', state: managerInvite, setState: setManagerInvite },
                   { role: 'employee' as const, title: 'Employee', state: employeeInvite, setState: setEmployeeInvite }
                 ]).map(({ role, title, state, setState }) => (
-                  <div key={role} className="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+                  <div key={role} className={`rounded-xl border p-3 space-y-2 transition-colors ${state.enabled ? 'border-brand-300 bg-brand-50/50' : 'border-slate-200 bg-slate-50/70'}`}>
                     <label className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                      <input type="checkbox" checked={state.enabled} onChange={e => setState({ ...state, enabled: e.target.checked })} />
-                      Add a {title}
+                      <input type="checkbox" checked={state.enabled} onChange={e => setState({ ...state, enabled: e.target.checked })} className="h-4 w-4 rounded border-slate-300 accent-brand-700 focus:ring-brand-500" />
+                      <span className="flex-1">Add a {title}</span>
+                      <span className="text-[10px] font-medium text-slate-400">{state.enabled ? 'Details required' : 'Invite later'}</span>
                     </label>
-                    {state.enabled && <div className="grid sm:grid-cols-2 gap-2">
-                      <input required aria-label={`${title} full name`} value={state.fullName} onChange={e => setState({ ...state, fullName: e.target.value })} placeholder={`${title} full name`} className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300" />
-                      <input required type="email" aria-label={`${title} email`} value={state.email} onChange={e => setState({ ...state, email: e.target.value })} placeholder={`${title} email address`} className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300" />
+                    {state.enabled && <div className="grid sm:grid-cols-2 gap-2 pt-1">
+                      <input required aria-label={`${title} full name`} value={state.fullName} onChange={e => setState({ ...state, fullName: e.target.value })} placeholder={`${title} full name`} className="w-full px-3 py-2.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500" />
+                      <input required type="email" aria-label={`${title} email`} value={state.email} onChange={e => setState({ ...state, email: e.target.value })} placeholder={`${title} email address`} className="w-full px-3 py-2.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500" />
                     </div>}
                   </div>
                 ))}
@@ -603,7 +605,7 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
               </section>
 
               {/* Final Complete Action */}
-              <div className="pt-4 flex justify-between items-center border-t border-slate-100">
+              <div className="pt-4 flex justify-between items-center gap-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setCurrentStep(2)}
@@ -615,7 +617,7 @@ export const BusinessRegistrationModal: React.FC<{ initialCredentials?: { email:
                 <button
                   type="submit"
                   disabled={isRegistering}
-                  className="px-7 py-3 bg-brand-500 hover:bg-brand-600 disabled:bg-slate-300 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-premium flex items-center gap-2 transition-all hover:scale-[1.02] cursor-pointer"
+                  className="px-5 sm:px-7 py-3 bg-gradient-to-r from-brand-700 to-brand-500 hover:from-brand-800 hover:to-brand-600 disabled:from-slate-300 disabled:to-slate-300 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-lg shadow-brand-700/20 flex items-center gap-2 transition-all hover:-translate-y-0.5 hover:shadow-xl cursor-pointer"
                 >
                   {isRegistering ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                   <span>{isRegistering ? 'Creating account and saving workspace…' : 'Launch My Business Workspace'}</span>

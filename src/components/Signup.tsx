@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useBusiness } from '../context/BusinessContext';
 import { Link } from 'react-router-dom';
 import {
-  Building2,
   Lock,
   Mail,
   ArrowRight,
@@ -173,37 +172,6 @@ export const Signup: React.FC<{ onContinueToBusinessSetup: (credentials: SignupC
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
-
-          {/* Bottom Actions */}
-          <div className="space-y-3 pt-2">
-            {/* 1. Already have an account? Go to Login */}
-            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 text-center space-y-1">
-              <p className="text-xs text-slate-600">
-                Already have an account?
-              </p>
-              <Link
-                to="/login"
-                className="text-xs font-bold text-brand-600 hover:text-brand-500 underline inline-flex items-center gap-1 cursor-pointer"
-              >
-                <span>Log In to your existing account</span>
-              </Link>
-            </div>
-
-            {/* 2. Business Registration Option */}
-            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 text-center space-y-1">
-              <p className="text-xs text-slate-600">
-                New business owner?
-              </p>
-              <button
-                type="button"
-                onClick={() => setIsRegisterModalOpen(true)}
-                className="text-xs font-bold text-brand-600 hover:text-brand-500 underline inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Building2 className="w-3.5 h-3.5" />
-                <span>Create New Independent Business</span>
-              </button>
-            </div>
-          </div>
         </div>
       </main>
     </div>

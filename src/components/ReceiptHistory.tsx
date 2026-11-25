@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useBusiness } from '../context/BusinessContext';
 import { useNavigate } from 'react-router-dom';
+import { RefreshButton } from './RefreshButton';
 import { 
   Receipt as ReceiptIcon, 
   Search, 
@@ -109,13 +110,16 @@ export const ReceiptHistory: React.FC<ReceiptHistoryProps> = ({
           </p>
         </div>
 
-        <button
-          onClick={() => navigate(`${workspaceBasePath}/receipts/new`)}
-          className="px-4 py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-soft hover:shadow-premium flex items-center gap-2 transition-all self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4 text-brand-200" />
-          <span>New Smart Receipt</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <RefreshButton sectionLabel="Receipts" className="py-2.5" />
+          <button
+            onClick={() => navigate(`${workspaceBasePath}/receipts/new`)}
+            className="px-4 py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-soft hover:shadow-premium flex items-center gap-2 transition-all"
+          >
+            <Plus className="w-4 h-4 text-brand-200" />
+            <span>New Smart Receipt</span>
+          </button>
+        </div>
       </div>
 
       {/* Filter and Search Bar Card */}

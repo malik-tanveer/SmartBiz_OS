@@ -61,7 +61,6 @@ export const Login: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
-      {/* Minimal Top Bar (No PublicNavbar) */}
       <header className="p-4 sm:p-6 flex items-center justify-between max-w-7xl mx-auto w-full">
         <Link to="/" className="flex items-center gap-3">
           <img
@@ -84,10 +83,8 @@ export const Login: React.FC = () => {
         </Link>
       </header>
 
-      {/* Main Login Card Area */}
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-b from-slate-50 to-brand-50/40">
         <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white shadow-premium p-6 sm:p-8 space-y-6">
-          {/* Header */}
           <div className="text-center space-y-2">
             <div className="w-12 h-12 rounded-2xl border border-brand-100 bg-brand-50 flex items-center justify-center mx-auto shadow-xs">
               <UserCheck className="w-6 h-6 text-brand-600" />
@@ -100,7 +97,6 @@ export const Login: React.FC = () => {
             </p>
           </div>
 
-          {/* Feedback Alerts */}
           {errorMsg && (
             <div role="alert" aria-live="assertive" className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-start gap-2 animate-in fade-in">
               <Info className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
@@ -109,7 +105,6 @@ export const Login: React.FC = () => {
           )}
           {isLoading && <p role="status" aria-live="polite" className="text-center text-xs font-semibold text-brand-700">Checking your account and loading its workspace…</p>}
 
-          {/* Email / Password Form */}
           <form onSubmit={handleEmailLogin} className="space-y-4">
             <div>
               <label className="block text-xs font-bold mb-1.5 text-slate-700">
@@ -163,9 +158,7 @@ export const Login: React.FC = () => {
             </button>
           </form>
 
-          {/* Bottom Actions for New Users */}
           <div className="space-y-3 pt-2">
-            {/* 1. Don't have an account? Go to Signup Page */}
             <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 text-center space-y-1">
               <p className="text-xs text-slate-600">
                 Don't have an account yet?
@@ -178,20 +171,7 @@ export const Login: React.FC = () => {
               </Link>
             </div>
 
-            {/* 2. Direct Business Registration Modal Option */}
-            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 text-center space-y-1">
-              <p className="text-xs text-slate-600">
-                New business owner?
-              </p>
-              <button
-                type="button"
-                onClick={() => setIsRegisterModalOpen(true)}
-                className="text-xs font-bold text-brand-600 hover:text-brand-500 underline inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Building2 className="w-3.5 h-3.5" />
-                <span>Create New Independent Business</span>
-              </button>
-            </div>
+          
           </div>
         </div>
       </main>

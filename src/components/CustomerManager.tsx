@@ -3,6 +3,7 @@ import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useBusiness } from '../context/BusinessContext';
 import { Customer } from '../types';
+import { RefreshButton } from './RefreshButton';
 import { 
   Users, 
   Plus, 
@@ -197,6 +198,7 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
         </div>
 
         <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+          <RefreshButton sectionLabel="Customer Directory" className="py-2.5" />
           <label className="px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm rounded-xl flex items-center gap-2 cursor-pointer">
             <Upload className="w-4 h-4" /><span>Import JSON</span>
             <input type="file" accept="application/json,.json" className="hidden" onChange={handleImportJson} />

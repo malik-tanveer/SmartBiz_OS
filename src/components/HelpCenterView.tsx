@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useBusiness } from '../context/BusinessContext';
+import { Link } from 'react-router-dom';
 import { PublicNavbar } from './PublicNavbar';
 import { PublicFooter } from './PublicFooter';
 import { 
   HelpCircle, 
-  Search, 
   BookOpen, 
   Printer, 
   Package, 
@@ -19,9 +17,6 @@ import {
 } from 'lucide-react';
 
 export const HelpCenterView: React.FC = () => {
-  const { setIsRegisterModalOpen } = useBusiness();
-  const navigate = useNavigate();
-
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<'all' | 'receipts' | 'inventory' | 'customers'>('all');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
@@ -98,8 +93,22 @@ export const HelpCenterView: React.FC = () => {
           <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
             How can we help your business today?
           </h1>
-
-
+          <div className="relative max-w-2xl mx-auto pt-2">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => {
+                setSearchQuery(event.target.value);
+                setOpenFaqIndex(null);
+              }}
+              placeholder="Search by topic, such as receipts or stock..."
+              aria-label="Search help articles"
+              className="w-full rounded-2xl border border-slate-200 bg-white py-4 px-4 text-sm text-slate-900 shadow-soft outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            />
+            <p className="mt-2 text-xs text-slate-500">
+              Enter a keyword or question, or choose a topic below to narrow the articles.
+            </p>
+          </div>
         </div>
       </section>
 
@@ -124,14 +133,14 @@ export const HelpCenterView: React.FC = () => {
         </div>
 
         {/* Quick Help Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-soft space-y-3">
             <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-900 flex items-center justify-center font-bold">
               <Printer className="w-5 h-5 text-brand-600" />
             </div>
             <h3 className="text-base font-bold text-slate-900">80mm Thermal POS Setup</h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Learn how to connect USB or Bluetooth receipt printers and configure zero-margin printing for supermarkets and medical stores.
+              Choose the 80mm receipt template, open the receipt, and select Print Receipt (or press Ctrl+P). In the print dialog, select your connected USB or Bluetooth printer and set the paper size to 80mm. Check the preview and adjust margins if content is cut off.
             </p>
           </div>
 
@@ -141,7 +150,7 @@ export const HelpCenterView: React.FC = () => {
             </div>
             <h3 className="text-base font-bold text-slate-900">WhatsApp Receipt Sharing</h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Send PDF invoices or itemized billing messages directly to customer WhatsApp numbers without needing paper slips.
+              Open a receipt and select Share to send its details to the customer through WhatsApp, or choose Download PDF to save a copy. Review the receipt and customer details before sharing; use the PDF option when you need a file to print or keep.
             </p>
           </div>
         </div>
@@ -156,7 +165,7 @@ export const HelpCenterView: React.FC = () => {
           </div>
 
           <div className="space-y-3">
-            {filteredFaqs.map((faq, idx) => {
+            {filteredFaqs.length > 0 ? filteredFaqs.map((faq, idx) => {
               const isOpen = openFaqIndex === idx;
               return (
                 <div 
@@ -181,7 +190,11 @@ export const HelpCenterView: React.FC = () => {
                   )}
                 </div>
               );
-            })}
+            }) : (
+              <p className="rounded-2xl bg-slate-50 p-6 text-center text-sm text-slate-600">
+                No help articles match your search. Try another keyword or choose a different topic.
+              </p>
+            )}
           </div>
         </div>
 
@@ -194,7 +207,7 @@ export const HelpCenterView: React.FC = () => {
             </div>
             <h3 className="text-xl font-extrabold">Need 1-on-1 Business Support?</h3>
             <p className="text-xs text-brand-200">
-              Our support team and lead developer Tanveer are here to assist you.
+              Our support team is here to help. If you need assistance with anything else, please contact us.
             </p>
           </div>
 

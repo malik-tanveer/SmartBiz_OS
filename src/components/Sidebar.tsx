@@ -14,6 +14,8 @@ import {
   Settings, 
   Sparkles, 
   X,
+  Menu,
+  PanelLeftClose,
   CloudCheck,
   Cloud,
   RefreshCw
@@ -47,9 +49,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
     retryCloudWrites,
     currentUser
   } = useBusiness();
-  useEscapeKey(mobileOpen, onCloseMobile);
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isLocallyMobileOpen, setIsLocallyMobileOpen] = useState(false);
+  const isMobileDrawerOpen = mobileOpen || isLocallyMobileOpen;
+  const closeMobileDrawer = () => {
+    setIsLocallyMobileOpen(false);
+    onCloseMobile();
+  };
+  useEscapeKey(isMobileDrawerOpen, closeMobileDrawer);
   const mobileDrawerRef = useRef<HTMLDivElement>(null);
-  useDialogFocus(mobileOpen, mobileDrawerRef);
+  useDialogFocus(isMobileDrawerOpen, mobileDrawerRef);
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   useEffect(() => {
     const updateOnline = () => setIsOnline(navigator.onLine);
@@ -114,17 +123,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ].filter(item => item.label !== 'Settings' || currentUser?.role === 'owner');
 
   const sidebarContent = (
-    <div className="h-full flex flex-col justify-between p-4 bg-white border-r border-slate-200">
+    <div className={`h-full flex flex-col justify-between ${isCollapsed ? 'p-2' : 'p-4'} bg-white border-r border-slate-200 transition-[padding] duration-300`}>
       {/* Top Nav Links */}
       <div className="space-y-6">
+        <div className="hidden lg:flex justify-end">
+          <button
+            type="button"
+            onClick={() => setIsCollapsed(value => !value)}
+            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-brand-900 transition-colors"
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            <PanelLeftClose className={`w-4 h-4 transition-transform duration-300 ${isCollapsed ? 'rotate-180' : ''}`} />
+          </button>
+        </div>
         {/* Mobile Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 lg:hidden">
-          <Link to="/" onClick={onCloseMobile} className="flex items-center gap-2">
+          <Link to="/" onClick={closeMobileDrawer} className="flex items-center gap-2">
             <img src="/brand-logo.jpg" alt="" className="w-7 h-7 rounded-lg" />
             <span className="font-extrabold text-sm text-brand-900">SmartBiz OS</span>
           </Link>
           <button 
-            onClick={onCloseMobile}
+            onClick={closeMobileDrawer}
             className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
             aria-label="Close workspace navigation"
           >
@@ -133,8 +153,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Workspace Card Mini */}
-        <div className="p-3 bg-brand-50/60 rounded-2xl border border-brand-100/80">
-          <div className="flex items-center gap-2.5">
+        <div className={`p-3 bg-brand-50/60 rounded-2xl border border-brand-100/80 ${isCollapsed ? 'lg:p-1.5 lg:flex lg:justify-center' : ''}`}>
+          <div className={`flex items-center gap-2.5 ${isCollapsed ? 'lg:justify-center' : ''}`}>
             <div className="w-8 h-8 rounded-xl bg-brand-900 text-white flex items-center justify-center font-bold text-xs shadow-xs shrink-0 overflow-hidden">
               {activeBusiness.logoUrl ? (
                 <img src={activeBusiness.logoUrl} alt="" className="w-full h-full object-contain bg-white" />
@@ -142,7 +162,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 activeBusiness.name.charAt(0)
               )}
             </div>
-            <div className="truncate">
+            <div className={`truncate ${isCollapsed ? 'lg:hidden' : ''}`}>
               <span className="text-xs font-bold text-slate-900 block truncate">
                 {activeBusiness.name}
               </span>
@@ -155,7 +175,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Navigation list */}
         <div className="space-y-1">
-          <div className="px-3 pb-1">
+          <div className={`px-3 pb-1 ${isCollapsed ? 'lg:hidden' : ''}`}>
             <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
               Operations & Sales
             </span>
@@ -165,9 +185,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               key={item.to}
               to={item.to}
               end={item.end}
-              onClick={onCloseMobile}
+              onClick={closeMobileDrawer}
               className={({ isActive }) =>
-                `w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                `w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${isCollapsed ? 'lg:justify-center lg:px-2' : ''} ${
                   isActive
                     ? 'bg-brand-900 text-white shadow-soft font-bold'
                     : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -176,13 +196,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               {({ isActive }) => (
                 <>
-                  <div className="flex items-center gap-2.5">
+                  <div className={`flex items-center gap-2.5 ${isCollapsed ? 'lg:justify-center' : ''}`}>
                     <span className={isActive ? 'text-brand-200' : 'text-slate-400'}>
                       {item.icon}
                     </span>
-                    <span>{item.label}</span>
+                    <span className={isCollapsed ? 'lg:hidden' : ''}>{item.label}</span>
                   </div>
-                  {item.badge && (
+                  {item.badge && !isCollapsed && (
                     <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
                       isActive ? 'bg-white/20 text-white' : item.badgeColor
                     }`}>
@@ -197,7 +217,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Bottom Checklist & Intelligence Widget */}
-      <div className="space-y-3 pt-4 border-t border-slate-100">
+      <div className={`space-y-3 pt-4 border-t border-slate-100 ${isCollapsed ? 'lg:hidden' : ''}`}>
         <button
           onClick={onOpenSuggestions}
           className="w-full p-3 bg-gradient-to-br from-brand-50 to-slate-50 border border-brand-200 rounded-2xl text-left hover:border-brand-400 transition-all group"
@@ -268,18 +288,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <>
       {/* Desktop Persistent Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 h-[calc(100vh-4rem)] sticky top-16 no-print">
+      <aside className={`hidden lg:block ${isCollapsed ? 'w-[4.5rem]' : 'w-64'} shrink-0 h-[calc(100vh-4rem)] sticky top-16 no-print transition-[width] duration-300 ease-in-out overflow-hidden`}>
         {sidebarContent}
       </aside>
 
       {/* Mobile Drawer Overlay */}
-      {mobileOpen && (
+      {!isMobileDrawerOpen && (
+        <button
+          type="button"
+          onClick={() => setIsLocallyMobileOpen(true)}
+          className="fixed left-3 top-20 z-40 lg:hidden inline-flex items-center gap-2 rounded-xl bg-brand-900 px-3 py-2.5 text-xs font-semibold text-white shadow-lg transition-transform hover:scale-105"
+          aria-label="Open workspace navigation"
+        >
+          <Menu className="h-4 w-4" /> Menu
+        </button>
+      )}
+      {isMobileDrawerOpen && (
         <div ref={mobileDrawerRef} role="dialog" aria-modal="true" aria-label="Workspace navigation" tabIndex={-1} className="fixed inset-0 z-50 lg:hidden flex">
           <div 
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity" 
-            onClick={onCloseMobile}
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200" 
+            onClick={closeMobileDrawer}
           />
-          <div className="relative w-72 max-w-[85vw] h-full shadow-2xl z-10 animate-in slide-in-from-left duration-200">
+          <div className="relative w-72 max-w-[85vw] h-full shadow-2xl z-10 animate-in slide-in-from-left duration-300">
             {sidebarContent}
           </div>
         </div>

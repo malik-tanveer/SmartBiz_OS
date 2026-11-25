@@ -2,6 +2,7 @@
 import { useBusiness } from '../context/BusinessContext';
 import { Printer, TrendingUp, Users, Package, Receipt, CreditCard, Award, BarChart3 } from 'lucide-react';
 import { LazyChart } from './LazyChart';
+import { RefreshButton } from './RefreshButton';
 
 const money = (value: number, symbol: string) => `${symbol}${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -65,7 +66,10 @@ export const AnalyticsView: React.FC = () => {
   return <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 text-left">
     <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
       <div><div className="flex items-center gap-2"><h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Business Analytics</h1><BarChart3 className="w-5 h-5 text-brand-600"/></div><p className="text-sm text-slate-500 mt-1">Sales, product performance, customers and payment insights for {activeBusiness.name}.</p></div>
-      <button onClick={() => window.print()} className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl flex items-center gap-2"><Printer className="w-4 h-4"/>Print Report</button>
+      <div className="flex items-center gap-2 self-start sm:self-auto">
+        <RefreshButton sectionLabel="Analytics" />
+        <button onClick={() => window.print()} className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl flex items-center gap-2"><Printer className="w-4 h-4"/>Print Report</button>
+      </div>
     </header>
 
     <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">

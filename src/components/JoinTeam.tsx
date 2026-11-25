@@ -1,12 +1,13 @@
-﻿import React, { useEffect, useState } from 'react';
+﻿import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useBusiness } from '../context/BusinessContext';
 import { authService, firestoreService } from '../services/firebase';
 import { TeamInvitation } from '../types';
+import { RefreshButton } from './RefreshButton';
 
 export const JoinTeam: React.FC = () => {
   const { invitationId = '' } = useParams<{ invitationId: string }>();
-  const { joinTeamInvitation } = useBusiness();
+  const { joinTeamInvitation, addToast } = useBusiness();
   const navigate = useNavigate();
   const [invitation, setInvitation] = useState<TeamInvitation | null>(null);
   const [email, setEmail] = useState(authService.getCurrentUser()?.email || '');
@@ -16,6 +17,30 @@ export const JoinTeam: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [verificationSent, setVerificationSent] = useState(false);
   const [returningAccount, setReturningAccount] = useState(Boolean(authService.getCurrentUser()));
+
+  const loadInvitationStatus = useCallback(async (showFeedback = false) => {
+    try {
+      const record = await firestoreService.getTeamInvitation(invitationId);
+      setInvitation(record);
+      if (!record || record.status !== 'pending') {
+        setError('This invitation is no longer available. Ask the Owner for a new link.');
+      } else {
+        setError('');
+      }
+      const user = await authService.refreshCurrentUser();
+      if (user) {
+        setReturningAccount(true);
+        if (user.emailVerified && verificationSent) {
+          setMessage('Email verified! Click "I verified my email — continue" to enter your workspace.');
+        }
+      }
+      if (showFeedback) {
+        addToast({ type: 'success', title: 'Status Refreshed', message: 'Invitation and verification status updated in place.' });
+      }
+    } catch {
+      setError('Could not load this invitation. Check the link and try again.');
+    }
+  }, [addToast, invitationId, verificationSent]);
 
   useEffect(() => {
     let active = true;
@@ -47,7 +72,14 @@ export const JoinTeam: React.FC = () => {
 
   return <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
     <section className="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-premium p-7 space-y-5">
-      <Link to="/" className="text-xs font-bold text-brand-700">SmartBiz OS</Link>
+      <div className="flex items-center justify-between gap-2">
+        <Link to="/" className="text-xs font-bold text-brand-700">SmartBiz OS</Link>
+        <RefreshButton
+          label="Refresh status"
+          title="Check invitation and email verification status without reloading the page"
+          onRefresh={() => loadInvitationStatus(true)}
+        />
+      </div>
       <div>
         <h1 className="text-2xl font-extrabold text-slate-900">Join a Business Workspace</h1>
         {invitation && <p className="mt-2 text-sm text-slate-600">You are invited to join <strong>{invitation.businessName}</strong> as <strong className="capitalize">{invitation.role}</strong>.</p>}

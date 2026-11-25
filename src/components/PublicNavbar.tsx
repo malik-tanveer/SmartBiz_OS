@@ -42,18 +42,18 @@ export const PublicNavbar: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-20 sm:px-6 lg:px-8">
         {/* Left: Brand Identity */}
-        <Link to="/" className="flex items-center gap-1 group">
+        <Link to="/" className="group flex min-w-0 shrink items-center gap-2">
           <img 
             src="/brand-logo.jpg" 
             alt="SmartBiz OS" 
-            className="h-11 w-11 rounded-xl object-contain shadow-soft border border-slate-100 group-hover:scale-105 transition-transform"
+            className="h-10 w-10 shrink-0 rounded-xl border border-slate-100 object-contain shadow-soft transition-transform group-hover:scale-105 sm:h-11 sm:w-11"
           />
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-xl font-extrabold tracking-tight text-brand-900">SmartBiz OS</span>
+              <span className="truncate text-lg font-extrabold tracking-tight text-brand-900 sm:text-xl">SmartBiz OS</span>
             </div>
             <p className="text-xs text-slate-500 font-medium hidden sm:block">
               Business Management
@@ -62,14 +62,15 @@ export const PublicNavbar: React.FC = () => {
         </Link>
 
         {/* Center: Navigation Links */}
-        <nav className="hidden md:flex items-center gap-1 lg:gap-2">
+        <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex xl:gap-2">
           {navLinks.map((link) => {
             const active = isActive(link.path);
             return (
               <Link
                 key={link.path}
                 to={link.path}
-                className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                aria-current={active ? 'page' : undefined}
+                className={`rounded-xl px-2.5 py-2 text-sm font-bold transition-all xl:px-3.5 ${
                   active
                     ? 'text-brand-900 bg-brand-50 border border-brand-200 shadow-xs'
                     : 'text-slate-600 hover:text-brand-900 hover:bg-slate-50'
@@ -82,7 +83,7 @@ export const PublicNavbar: React.FC = () => {
         </nav>
 
         {/* Right: Actions */}
-        <div className="hidden sm:flex items-center gap-3">
+        <div className="hidden shrink-0 items-center gap-2 lg:flex xl:gap-3">
           <ThemeToggle />
           {currentUser ? (
             <div className="flex items-center gap-3">
@@ -103,7 +104,7 @@ export const PublicNavbar: React.FC = () => {
 
               <Link
                 to="/app"
-                className="px-4 py-2.5 bg-brand-900 hover:bg-brand-800 text-white rounded-xl text-xs sm:text-sm font-bold shadow-soft hover:shadow-premium transition-all flex items-center gap-2"
+                className="flex items-center gap-2 rounded-xl bg-brand-900 px-3 py-2.5 text-sm font-bold text-white shadow-soft transition-all hover:bg-brand-800 hover:shadow-premium xl:px-4"
               >
                 <LayoutDashboard className="w-4 h-4 text-brand-200" />
                 <span>Dashboard</span>
@@ -112,6 +113,7 @@ export const PublicNavbar: React.FC = () => {
               <button
                 onClick={() => logoutUser()}
                 title="Sign out"
+                aria-label="Sign out"
                 className="p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl border border-slate-200 transition-colors cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
@@ -138,7 +140,7 @@ export const PublicNavbar: React.FC = () => {
         </div>
 
         {/* Mobile Hamburger Toggle */}
-        <div className="flex sm:hidden items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 lg:hidden">
           <ThemeToggle />
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -154,7 +156,7 @@ export const PublicNavbar: React.FC = () => {
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="sm:hidden fixed inset-0 z-[60]">
+        <div className="fixed inset-0 z-[60] lg:hidden">
           <button
             type="button"
             aria-label="Close menu"
@@ -169,7 +171,7 @@ export const PublicNavbar: React.FC = () => {
             aria-modal="true"
             aria-labelledby="public-mobile-drawer-title"
             tabIndex={-1}
-            className="absolute right-0 top-0 flex h-[100dvh] w-[min(22rem,88vw)] flex-col overflow-y-auto border-l border-slate-200 bg-white px-5 pb-6 pt-5 shadow-2xl animate-in slide-in-from-right duration-300"
+            className="absolute right-0 top-0 flex h-[100dvh] w-[min(22rem,90vw)] flex-col overflow-y-auto border-l border-slate-200 bg-white px-5 pb-6 pt-5 shadow-2xl animate-in slide-in-from-right duration-300 sm:w-[min(24rem,85vw)]"
           >
             <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4">
               <Link to="/" onClick={() => setMobileMenuOpen(false)} className="flex min-w-0 items-center gap-2.5">
@@ -193,6 +195,7 @@ export const PublicNavbar: React.FC = () => {
                 key={link.path}
                 to={link.path}
                 onClick={() => setMobileMenuOpen(false)}
+                aria-current={isActive(link.path) ? 'page' : undefined}
                 className={`flex items-center justify-between rounded-xl px-3.5 py-3 text-sm transition-colors ${
                   isActive(link.path)
                     ? 'border border-brand-100 bg-brand-50 font-bold text-brand-900'
