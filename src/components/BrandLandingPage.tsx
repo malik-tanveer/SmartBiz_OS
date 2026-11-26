@@ -21,7 +21,10 @@ import {
   Play,
   ShieldCheck,
   UserPlus,
-  Activity
+  Activity,
+  PackageCheck,
+  ReceiptText,
+  Check
 } from 'lucide-react';
 
 export const BrandLandingPage: React.FC = () => {
@@ -38,161 +41,137 @@ export const BrandLandingPage: React.FC = () => {
       <PublicNavbar />
 
       {/* Hero Section */}
-      <section className="relative isolate overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28 bg-gradient-to-b from-white via-slate-50 to-brand-50/40">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 -z-10 h-96 w-96 rounded-full bg-brand-200/30 blur-3xl" />
-        <div aria-hidden="true" className="pointer-events-none absolute -left-40 bottom-0 -z-10 h-80 w-80 rounded-full bg-teal-100/50 blur-3xl" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Left Content */}
-            <div className="lg:col-span-7 space-y-6 text-left">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-100 border border-brand-200 text-brand-900 text-xs font-semibold shadow-sm">
-                <Sparkles className="w-4 h-4 text-brand-500" />
-                <span>All-in-one software for every business</span>
-              </div>
-
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
-                Run your business <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-900 via-brand-500 to-teal-600">
-                  with confidence.
-                </span>
-              </h1>
-
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
-                SmartBiz OS brings point-of-sale billing, inventory, customer records, and business reports together in one easy-to-use workspace. Register your business and manage your day-to-day operations all in one place.
-              </p>
-
-              <div className="flex flex-wrap gap-2 pt-1 text-xs sm:text-sm text-slate-700">
-                <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">Fast point-of-sale billing</span>
-                <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">Inventory & stock alerts</span>
-                <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">Sales & financial reports</span>
-              </div>
-
-              {/* Action buttons */}
-              <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
-                <button
-                  onClick={() => setIsRegisterModalOpen(true)}
-                  className="px-7 py-3.5 bg-brand-900 hover:bg-brand-800 text-white font-bold rounded-xl shadow-premium hover:scale-[1.02] transition-all flex items-center justify-center gap-2 text-sm sm:text-base"
-                >
-                  <Building2 className="w-5 h-5 text-brand-200" />
-                  <span>Get Started with SmartBiz OS</span>
-                  <ArrowRight className="w-4 h-4 ml-1" />
-                </button>
-
-                <button
-                  onClick={() => navigate('/demo')}
-                  className="px-6 py-3.5 bg-white hover:bg-slate-50 text-slate-800 font-bold rounded-xl border border-slate-300 shadow-soft transition-all flex items-center justify-center gap-2 text-sm sm:text-base"
-                >
-                  <Play className="w-4 h-4 text-brand-500" />
-                  <span>Explore the Live Demo</span>
-                </button>
-              </div>
-
-              {/* Trust Badges */}
-              <div className="pt-6 border-t border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-4 text-slate-600 text-xs">
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="w-4 h-4 text-brand-500 shrink-0" />
-                  <span>Built for Every Business</span>
+      <section className="relative isolate border-b border-slate-200/70">
+          <div aria-hidden="true" className="landing-grid absolute inset-0 -z-20 opacity-60" />
+          <div aria-hidden="true" className="absolute left-1/2 top-[-20rem] -z-10 h-[40rem] w-[40rem] -translate-x-1/2 rounded-full bg-brand-200/25 blur-[100px]" />
+          <div className="mx-auto max-w-7xl px-4 pb-16 pt-14 sm:px-6 sm:pb-20 sm:pt-20 lg:px-8 lg:pb-24">
+            <div className="grid items-center gap-12 lg:grid-cols-[1.08fr_.92fr] lg:gap-16">
+              <div className="landing-enter">
+                <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white/80 px-3 py-2 text-xs font-bold text-brand-800 shadow-soft backdrop-blur">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                  </span>
+                  Built for everyday business
                 </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="w-4 h-4 text-brand-500 shrink-0" />
-                  <span>Real-time Stock Tracking</span>
+
+                <h1 className="max-w-3xl text-[2.75rem] font-extrabold leading-[1.04] tracking-[-0.045em] text-slate-950 sm:text-6xl lg:text-[4.15rem]">
+                  One workspace.
+                  <span className="mt-1 block text-brand-600">Complete control.</span>
+                </h1>
+                <p className="mt-6 max-w-xl text-base leading-8 text-slate-600 sm:text-lg">
+                  Sell, invoice, track stock, and understand your business from one beautifully simple platform—on any device.
+                </p>
+
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                  <button
+                    onClick={() => setIsRegisterModalOpen(true)}
+                    className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-900 px-6 text-sm font-bold text-white shadow-premium transition-all duration-300 hover:-translate-y-0.5 hover:bg-brand-800"
+                  >
+                    Create your workspace
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </button>
+                  <button
+                    onClick={() => navigate('/demo')}
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 text-sm font-bold text-slate-800 shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:border-brand-300 hover:text-brand-900"
+                  >
+                    <Play className="h-4 w-4 fill-brand-100 text-brand-700" />
+                    Explore live demo
+                  </button>
                 </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="w-4 h-4 text-brand-500 shrink-0" />
-                  <span>Branded Sales Receipts</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="w-4 h-4 text-brand-500 shrink-0" />
-                  <span>Clear Business Reports</span>
+
+                <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 text-xs font-semibold text-slate-600">
+                  {['Free to start', 'No hardware required', 'Cloud synced'].map((item) => (
+                    <span key={item} className="inline-flex items-center gap-1.5">
+                      <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-100 text-emerald-700">
+                        <Check className="h-3 w-3" strokeWidth={3} />
+                      </span>
+                      {item}
+                    </span>
+                  ))}
                 </div>
               </div>
-            </div>
 
-            {/* Right Interactive Mockup Showcase */}
-            <div className="lg:col-span-5">
-              <div className="bg-white/95 backdrop-blur rounded-2xl shadow-premium border border-white p-6 relative ring-1 ring-slate-200/70 lg:rotate-1 hover:rotate-0 transition-transform duration-300">
-                {/* Visual Header */}
-                <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full bg-rose-400"></div>
-                    <div className="w-3 h-3 rounded-full bg-amber-400"></div>
-                    <div className="w-3 h-3 rounded-full bg-emerald-400"></div>
-                  </div>
-                  <div className="text-xs font-mono font-medium text-slate-400">
-                    SmartBiz OS • Business dashboard
-                  </div>
-                </div>
-
-                {/* Sample Sales & Billing Dashboard */}
-                <div className="pt-4 space-y-4">
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="rounded-lg bg-brand-50 p-2.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-brand-600">Today’s sales</p>
-                      <p className="mt-1 text-sm font-bold text-brand-900">$1,248.50</p>
-                    </div>
-                    <div className="rounded-lg bg-teal-50 p-2.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-teal-700">Items sold</p>
-                      <p className="mt-1 text-sm font-bold text-slate-900">38</p>
-                    </div>
-                    <div className="rounded-lg bg-amber-50 p-2.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-700">Low stock</p>
-                      <p className="mt-1 text-sm font-bold text-slate-900">4 items</p>
-                    </div>
-                  </div>
-                  <div className="flex justify-between items-start">
-                    <div className="flex items-center gap-3">
-                      <img src="/brand-logo.jpg" alt="Logo" className="w-10 h-10 rounded-lg object-contain" />
+              <div className="relative landing-enter-delay">
+                <div aria-hidden="true" className="absolute -inset-5 rounded-[2.5rem] bg-gradient-to-tr from-brand-200/40 to-transparent blur-2xl" />
+                <div className="relative rounded-[1.75rem] border border-white/90 bg-white/95 p-3 shadow-[0_30px_80px_-32px_rgba(11,46,51,.38)] ring-1 ring-slate-200/70 backdrop-blur">
+                  <div className="rounded-[1.25rem] border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+                    <div className="mb-5 flex items-center justify-between">
                       <div>
-                        <h4 className="font-bold text-sm text-slate-900">Apex Retail Store</h4>
-                        <p className="text-[11px] text-slate-500">Sample business sale • Receipt #APX-1048</p>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Good morning</p>
+                        <p className="mt-1 text-sm font-extrabold text-slate-900">Apex Retail Store</p>
+                      </div>
+                      <div className="grid h-9 w-9 place-items-center rounded-xl bg-brand-900 text-xs font-bold text-white">AR</div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="rounded-xl border border-brand-100 bg-brand-50 p-3">
+                        <p className="text-[9px] font-bold uppercase text-brand-600">Sales</p>
+                        <p className="mt-2 text-sm font-extrabold text-brand-950">$1,248</p>
+                        <p className="mt-1 text-[9px] font-semibold text-emerald-600">↑ 18.4%</p>
+                      </div>
+                      <div className="rounded-xl border border-slate-200 bg-white p-3">
+                        <p className="text-[9px] font-bold uppercase text-slate-500">Orders</p>
+                        <p className="mt-2 text-sm font-extrabold text-slate-900">38</p>
+                        <p className="mt-1 text-[9px] text-slate-400">Today</p>
+                      </div>
+                      <div className="rounded-xl border border-amber-100 bg-amber-50 p-3">
+                        <p className="text-[9px] font-bold uppercase text-amber-700">Low stock</p>
+                        <p className="mt-2 text-sm font-extrabold text-slate-900">4 items</p>
+                        <p className="mt-1 text-[9px] text-amber-700">Needs attention</p>
                       </div>
                     </div>
-                    <span className="px-2.5 py-1 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">
-                      PAID • $107.79
-                    </span>
-                  </div>
 
-                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-2 text-xs">
-                    <div className="flex justify-between text-slate-600">
-                      <span>Wireless Headphones</span>
-                      <span className="font-mono font-semibold text-slate-800">$59.99</span>
-                    </div>
-                    <div className="flex justify-between text-slate-600">
-                      <span>Reusable Water Bottle (x2)</span>
-                      <span className="font-mono font-semibold text-slate-800">$37.00</span>
-                    </div>
-                    <div className="flex justify-between text-slate-400 text-[11px]">
-                      <span>Tax & Delivery</span>
-                      <span className="font-mono">+$10.80</span>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-[1.25fr_.75fr]">
+                      <div className="rounded-xl border border-slate-200 bg-white p-4">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs font-bold text-slate-800">Revenue</p>
+                          <span className="text-[9px] font-bold text-emerald-600">This week</span>
+                        </div>
+                        <div className="mt-5 flex h-24 items-end gap-2">
+                          {[42, 58, 48, 72, 64, 88, 76].map((height, index) => (
+                            <div key={index} className="group flex h-full flex-1 items-end">
+                              <div
+                                className="w-full rounded-t-md bg-gradient-to-t from-brand-800 to-brand-400 transition-all duration-500 group-hover:from-brand-600"
+                                style={{ height: `${height}%`, animationDelay: `${index * 80}ms` }}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                        <div className="mt-2 flex justify-between text-[8px] font-semibold text-slate-400">
+                          <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span>
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl border border-slate-200 bg-white p-4">
+                        <p className="text-xs font-bold text-slate-800">Recent sale</p>
+                        <div className="mt-4 flex items-center justify-between">
+                          <div className="grid h-9 w-9 place-items-center rounded-lg bg-brand-50"><ReceiptText className="h-4 w-4 text-brand-700" /></div>
+                          <div className="text-right">
+                            <p className="text-xs font-extrabold text-slate-900">$107.79</p>
+                            <p className="mt-1 text-[9px] font-bold text-emerald-600">Paid</p>
+                          </div>
+                        </div>
+                        <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 text-[9px] text-slate-500">
+                          <div className="flex justify-between"><span>Receipt</span><span className="font-mono font-bold text-slate-700">#1048</span></div>
+                          <div className="flex justify-between"><span>Customer</span><span className="font-bold text-slate-700">Walk-in</span></div>
+                        </div>
+                      </div>
                     </div>
                   </div>
+                </div>
 
-                  <div className="flex gap-2 pt-2">
-                    <div className="flex-1 bg-brand-50 p-2.5 rounded-lg border border-brand-100 text-center">
-                      <span className="text-[10px] text-brand-600 uppercase font-bold block">1-Click PDF</span>
-                      <span className="text-xs font-bold text-brand-900 flex items-center justify-center gap-1 mt-0.5">
-                        <Download className="w-3 h-3" /> Download
-                      </span>
-                    </div>
-                    <div className="flex-1 bg-slate-100 p-2.5 rounded-lg border border-slate-200 text-center">
-                      <span className="text-[10px] text-slate-500 uppercase font-bold block">Print Ready</span>
-                      <span className="text-xs font-bold text-slate-700 flex items-center justify-center gap-1 mt-0.5">
-                        <Printer className="w-3 h-3" /> 80mm & A4
-                      </span>
-                    </div>
-                    <div className="flex-1 bg-emerald-50 p-2.5 rounded-lg border border-emerald-100 text-center">
-                      <span className="text-[10px] text-emerald-600 uppercase font-bold block">Share</span>
-                      <span className="text-xs font-bold text-emerald-800 flex items-center justify-center gap-1 mt-0.5">
-                        <Share2 className="w-3 h-3" /> WhatsApp
-                      </span>
-                    </div>
+                <div className="landing-float absolute -bottom-5 -left-3 hidden items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-premium sm:flex">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><PackageCheck className="h-5 w-5" /></span>
+                  <div>
+                    <p className="text-[10px] font-semibold text-slate-500">Stock update</p>
+                    <p className="text-xs font-extrabold text-slate-900">Inventory is synced</p>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
       {/* Founder & Brand Story Section */}
       <section className="py-16 bg-white border-y border-slate-200">
