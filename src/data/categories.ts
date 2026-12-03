@@ -149,16 +149,8 @@ export interface CurrencyOption {
 export const CURRENCY_OPTIONS: CurrencyOption[] = [
   { code: 'USD', name: 'US Dollar', symbol: '$' },
   { code: 'EUR', name: 'Euro', symbol: '€' },
-  { code: 'GBP', name: 'British Pound', symbol: '£' },
-  { code: 'INR', name: 'Indian Rupee', symbol: '₹' },
   { code: 'AED', name: 'UAE Dirham', symbol: 'AED ' },
-  { code: 'SAR', name: 'Saudi Riyal', symbol: 'SAR ' },
-  { code: 'CAD', name: 'Canadian Dollar', symbol: 'CA$' },
-  { code: 'AUD', name: 'Australian Dollar', symbol: 'AU$' },
   { code: 'PKR', name: 'Pakistani Rupee', symbol: 'Rs ' },
-  { code: 'SGD', name: 'Singapore Dollar', symbol: 'SG$' },
-  { code: 'MYR', name: 'Malaysian Ringgit', symbol: 'RM ' },
-  { code: 'ZAR', name: 'South African Rand', symbol: 'R ' },
 ];
 
 export const DEFAULT_BRANDING_SETTINGS: ReceiptBrandingSettings = {

@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useBusiness } from '../context/BusinessContext';
 import { useNavigate } from 'react-router-dom';
 import { RefreshButton } from './RefreshButton';
+import { ReceiptTemplateType } from '../types';
 import { 
   Receipt as ReceiptIcon, 
   Search, 
@@ -16,7 +17,10 @@ import {
   DollarSign, 
   ArrowUpDown,
   CheckCircle,
-  Clock
+  Clock,
+  Pencil,
+  Palette,
+  X
 } from 'lucide-react';
 
 interface ReceiptHistoryProps {
@@ -33,6 +37,7 @@ export const ReceiptHistory: React.FC<ReceiptHistoryProps> = ({
     activeBusiness, 
     receipts, 
     deleteReceipt, 
+    updateReceipt,
     markReceiptStatus,
     workspaceBasePath,
     currentUser
@@ -46,6 +51,9 @@ export const ReceiptHistory: React.FC<ReceiptHistoryProps> = ({
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7days' | 'month'>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'highest' | 'lowest'>('newest');
+  const [themeReceiptId, setThemeReceiptId] = useState<string | null>(null);
+  const [themeTemplate, setThemeTemplate] = useState<ReceiptTemplateType>('modern-minimalist');
+  const [themeAccent, setThemeAccent] = useState('#4F7C82');
 
   // Filtered and sorted receipts
   const filteredReceipts = useMemo(() => {
@@ -270,6 +278,24 @@ export const ReceiptHistory: React.FC<ReceiptHistoryProps> = ({
                         >
                           <Eye className="w-4 h-4" />
                         </button>
+                        {canManageReceipts && <button
+                          onClick={() => navigate(`${workspaceBasePath}/receipts/${r.id}/edit`)}
+                          className="p-1.5 text-slate-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors"
+                          title="Edit Receipt"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>}
+                        {canManageReceipts && <button
+                          onClick={() => {
+                            setThemeReceiptId(r.id);
+                            setThemeTemplate(r.templateSnapshot || activeBusiness.brandingSettings.template || 'modern-minimalist');
+                            setThemeAccent(r.accentColorSnapshot || activeBusiness.brandingSettings.accentColor || '#4F7C82');
+                          }}
+                          className="p-1.5 text-slate-600 hover:text-violet-700 hover:bg-violet-50 rounded-lg transition-colors"
+                          title="Change Receipt Theme"
+                        >
+                          <Palette className="w-4 h-4" />
+                        </button>}
                         <button
                           onClick={() => onOpenShareModal(r.id)}
                           className="p-1.5 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors"
@@ -306,8 +332,10 @@ export const ReceiptHistory: React.FC<ReceiptHistoryProps> = ({
                   <div className="flex items-center gap-2 text-[11px] text-slate-500"><span>{r.paymentMethod}</span><span aria-hidden="true">·</span><button onClick={() => markReceiptStatus(r.id, r.paymentStatus === 'Paid' ? 'Pending' : 'Paid')} aria-label={`Toggle payment status for receipt ${r.receiptNumber}`} className={`rounded-full border px-2 py-1 text-[10px] font-bold ${r.paymentStatus === 'Paid' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : r.paymentStatus === 'Pending' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-blue-200 bg-blue-50 text-blue-800'}`}>{r.paymentStatus}</button></div>
                   <div className="flex items-center gap-2">
                     <button onClick={() => onOpenReceipt(r.id)} aria-label={`View receipt ${r.receiptNumber}`} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:text-brand-800"><Eye className="h-4 w-4" /></button>
+                    {canManageReceipts && <button onClick={() => navigate(`${workspaceBasePath}/receipts/${r.id}/edit`)} aria-label={`Edit receipt ${r.receiptNumber}`} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:text-blue-700"><Pencil className="h-4 w-4" /></button>}
+                    {canManageReceipts && <button onClick={() => { setThemeReceiptId(r.id); setThemeTemplate(r.templateSnapshot || activeBusiness.brandingSettings.template || 'modern-minimalist'); setThemeAccent(r.accentColorSnapshot || activeBusiness.brandingSettings.accentColor || '#4F7C82'); }} aria-label={`Change theme for receipt ${r.receiptNumber}`} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:text-violet-700"><Palette className="h-4 w-4" /></button>}
                     <button onClick={() => onOpenShareModal(r.id)} aria-label={`Share receipt ${r.receiptNumber}`} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:text-emerald-700"><Share2 className="h-4 w-4" /></button>
-                    <button onClick={() => { if (confirm(`Delete receipt #${r.receiptNumber}?`)) deleteReceipt(r.id); }} aria-label={`Delete receipt ${r.receiptNumber}`} className="rounded-lg border border-rose-200 p-2 text-rose-600"><Trash2 className="h-4 w-4" /></button>
+                    {canManageReceipts && <button onClick={() => { if (confirm(`Delete receipt #${r.receiptNumber}?`)) deleteReceipt(r.id); }} aria-label={`Delete receipt ${r.receiptNumber}`} className="rounded-lg border border-rose-200 p-2 text-rose-600"><Trash2 className="h-4 w-4" /></button>}
                   </div>
                 </div>
               </article>
@@ -334,6 +362,78 @@ export const ReceiptHistory: React.FC<ReceiptHistoryProps> = ({
           </div>
         )}
       </div>
+
+      {themeReceiptId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div role="dialog" aria-modal="true" aria-label="Change receipt theme" className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Change Receipt Theme</h2>
+                <p className="mt-0.5 text-xs text-slate-500">Choose a template and accent color.</p>
+              </div>
+              <button onClick={() => setThemeReceiptId(null)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close theme settings">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {[
+                  ['modern-minimalist', 'Modern'],
+                  ['corporate-executive', 'Corporate'],
+                  ['thermal-pos', 'Thermal'],
+                  ['boutique-elegance', 'Boutique'],
+                  ['industrial-blueprint', 'Industrial'],
+                ].map(([id, name]) => (
+                  <button
+                    key={id}
+                    onClick={() => setThemeTemplate(id as ReceiptTemplateType)}
+                    className={`rounded-xl border px-2 py-2.5 text-[11px] font-bold ${themeTemplate === id ? 'border-brand-900 bg-brand-900 text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'}`}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <span className="text-xs font-bold text-slate-600">Accent:</span>
+                {['#4F7C82', '#0B2E33', '#2563EB', '#059669', '#DC2626', '#7C3AED'].map(color => (
+                  <button
+                    key={color}
+                    onClick={() => setThemeAccent(color)}
+                    className={`h-7 w-7 rounded-full ${themeAccent === color ? 'ring-2 ring-slate-500 ring-offset-2' : ''}`}
+                    style={{ backgroundColor: color }}
+                    aria-label={`Use accent ${color}`}
+                  />
+                ))}
+                <input
+                  type="color"
+                  value={themeAccent}
+                  onChange={(e) => setThemeAccent(e.target.value)}
+                  className="h-8 w-12 cursor-pointer rounded border border-slate-300 bg-white p-1"
+                  aria-label="Custom accent color"
+                />
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button onClick={() => setThemeReceiptId(null)} className="rounded-xl px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100">Cancel</button>
+              <button
+                onClick={() => {
+                  updateReceipt(themeReceiptId, {
+                    templateSnapshot: themeTemplate,
+                    accentColorSnapshot: themeAccent,
+                  });
+                  setThemeReceiptId(null);
+                }}
+                className="rounded-xl bg-brand-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-brand-800"
+              >
+                Save Theme
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

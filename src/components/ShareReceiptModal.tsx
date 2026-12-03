@@ -9,7 +9,9 @@ import {
   Check, 
   Mail, 
   MessageSquare, 
-  ExternalLink 
+  ExternalLink,
+  Download,
+  Send
 } from 'lucide-react';
 
 interface ShareReceiptModalProps {
@@ -53,15 +55,96 @@ export const ShareReceiptModal: React.FC<ShareReceiptModalProps> = ({
   const whatsAppUrl = `https://wa.me/${receipt.customerPhone ? receipt.customerPhone.replace(/[^0-9]/g, '') : ''}?text=${encodedMessage}`;
   const mailtoUrl = `mailto:${receipt.customerEmail || ''}?subject=Receipt ${receipt.receiptNumber} from ${activeBusiness.name}&body=${encodedMessage}`;
 
-  const handleCopyText = () => {
-    navigator.clipboard.writeText(shareText);
-    setCopied(true);
-    addToast({
-      type: 'success',
-      title: 'Copied to Clipboard',
-      message: 'Receipt summary text copied. Ready to paste in any app.'
-    });
-    setTimeout(() => setCopied(false), 2500);
+  const handleCopyText = async () => {
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setCopied(true);
+      addToast({
+        type: 'success',
+        title: 'Copied to Clipboard',
+        message: 'Receipt summary text copied. Ready to paste in any app.'
+      });
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      addToast({
+        type: 'error',
+        title: 'Copy Failed',
+        message: 'Clipboard access is unavailable. Select and copy the preview text manually.'
+      });
+    }
+  };
+
+  const generatePdfBlob = async () => {
+    const { jsPDF } = await import('jspdf');
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const accent = receipt.accentColorSnapshot || activeBusiness.brandingSettings.accentColor || '#4F7C82';
+    const hex = accent.replace('#', '');
+    if (/^[0-9A-Fa-f]{6}$/.test(hex)) {
+      pdf.setFillColor(
+        parseInt(hex.substring(0, 2), 16),
+        parseInt(hex.substring(2, 4), 16),
+        parseInt(hex.substring(4, 6), 16)
+      );
+      pdf.rect(0, 0, 210, 12, 'F');
+    }
+    pdf.setFontSize(16);
+    pdf.text(activeBusiness.name, 14, 18);
+    pdf.setFontSize(10);
+    const templateName = (receipt.templateSnapshot || activeBusiness.brandingSettings.template || 'modern-minimalist')
+      .replaceAll('-', ' ')
+      .replace(/\b\w/g, letter => letter.toUpperCase());
+    pdf.text(`Theme: ${templateName}`, 14, 26);
+    const lines = pdf.splitTextToSize(shareText, 182) as string[];
+    pdf.text(lines, 14, 34);
+    return pdf.output('blob') as Blob;
+  };
+
+  const handleNativeShare = async (includeFile = false) => {
+    if (!navigator.share) {
+      if (includeFile) {
+        await handleDownloadPdf();
+      } else {
+        await handleCopyText();
+      }
+      return;
+    }
+
+    try {
+      if (includeFile) {
+        const blob = await generatePdfBlob();
+        const file = new File([blob], `Receipt-${receipt.receiptNumber}.pdf`, { type: 'application/pdf' });
+        if (!navigator.canShare || !navigator.canShare({ files: [file] })) {
+          await handleDownloadPdf();
+          return;
+        }
+        await navigator.share({
+          title: `Receipt ${receipt.receiptNumber}`,
+          text: shareText,
+          files: [file]
+        });
+      } else {
+        await navigator.share({ title: `Receipt ${receipt.receiptNumber}`, text: shareText });
+      }
+    } catch (error) {
+      if ((error as Error).name !== 'AbortError') {
+        addToast({ type: 'error', title: 'Share Failed', message: 'Could not open the device share menu.' });
+      }
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    try {
+      const blob = await generatePdfBlob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Receipt-${receipt.receiptNumber}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
+      addToast({ type: 'success', title: 'PDF Downloaded', message: 'Receipt PDF saved to your device.' });
+    } catch {
+      addToast({ type: 'error', title: 'PDF Failed', message: 'Could not generate the receipt PDF.' });
+    }
   };
 
   return (
@@ -119,6 +202,31 @@ export const ShareReceiptModal: React.FC<ShareReceiptModalProps> = ({
               <span className="text-xs font-bold text-blue-900">Email Receipt</span>
               <span className="text-[10px] text-blue-700">Open Email Client</span>
             </a>
+          </div>
+
+          {/* Device share and file actions */}
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              onClick={() => handleNativeShare(false)}
+              className="px-3 py-2.5 rounded-xl border border-brand-200 bg-brand-50 text-brand-900 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-brand-100"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              Share Text
+            </button>
+            <button
+              onClick={() => handleNativeShare(true)}
+              className="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-slate-100"
+            >
+              <Send className="w-3.5 h-3.5" />
+              Send File
+            </button>
+            <button
+              onClick={handleDownloadPdf}
+              className="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-slate-100"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Download PDF
+            </button>
           </div>
 
           {/* Formatted Text Preview */}

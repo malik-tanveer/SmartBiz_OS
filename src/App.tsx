@@ -132,6 +132,12 @@ const ReceiptBuilderRoute: React.FC = () => {
   return <ReceiptBuilder onSavedAndOpen={openReceipt} />;
 };
 
+const ReceiptEditRoute: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const { openReceipt } = useOutletContext<OutletContextType>();
+  return <ReceiptBuilder editingReceiptId={id} onSavedAndOpen={openReceipt} />;
+};
+
 const CustomerManagerRoute: React.FC = () => {
   const { openReceipt } = useOutletContext<OutletContextType>();
   return <CustomerManager onOpenReceipt={openReceipt} />;
@@ -296,6 +302,7 @@ export function App() {
                 <Route index element={<DashboardRoute />} />
                 <Route path="receipts" element={<ReceiptHistoryRoute />} />
                 <Route path="receipts/new" element={<ReceiptBuilderRoute />} />
+                <Route path="receipts/:id/edit" element={<ReceiptEditRoute />} />
                 <Route path="receipts/:id" element={<SingleReceiptRoute />} />
                 <Route path="products" element={<ProductManager />} />
                 <Route path="customers" element={<CustomerManagerRoute />} />
@@ -320,6 +327,7 @@ const DemoApp: React.FC = () => (
         <Route index element={<DashboardRoute />} />
         <Route path="receipts" element={<ReceiptHistoryRoute />} />
         <Route path="receipts/new" element={<ReceiptBuilderRoute />} />
+        <Route path="receipts/:id/edit" element={<ReceiptEditRoute />} />
         <Route path="receipts/:id" element={<SingleReceiptRoute />} />
         <Route path="products" element={<ProductManager />} />
         <Route path="customers" element={<CustomerManagerRoute />} />

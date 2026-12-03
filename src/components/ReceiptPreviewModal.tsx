@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useBusiness } from '../context/BusinessContext';
@@ -14,7 +15,8 @@ import {
   Trash2, 
   Copy, 
   Layers, 
-  Loader2 
+  Loader2,
+  Pencil
 } from 'lucide-react';
 
 interface ReceiptPreviewModalProps {
@@ -28,13 +30,15 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
   onClose,
   onOpenShareModal,
 }) => {
+  const navigate = useNavigate();
   const { 
     activeBusiness, 
     receipts, 
     markReceiptStatus, 
     deleteReceipt,
     addToast,
-    currentUser
+    currentUser,
+    workspaceBasePath
   } = useBusiness();
   const canManageReceipts = currentUser?.role !== 'employee';
 
@@ -188,6 +192,18 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({
               <Share2 className="w-3.5 h-3.5" />
               <span>Share</span>
             </button>
+
+            {canManageReceipts && <button
+              onClick={() => {
+                onClose();
+                navigate(`${workspaceBasePath}/receipts/${receipt.id}/edit`);
+              }}
+              className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
+              title="Edit Receipt"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              <span>Edit</span>
+            </button>}
 
             {/* Close Button */}
             <button

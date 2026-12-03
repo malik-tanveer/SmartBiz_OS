@@ -13,7 +13,6 @@ import {
   AlertTriangle, 
   CheckCircle2, 
   X, 
-  Upload, 
   Filter, 
   DollarSign, 
   Layers,
@@ -202,30 +201,6 @@ export const ProductManager: React.FC = () => {
     return { totalStockItems, totalValuation, lowCount };
   }, [products]);
 
-  const handleImportJson = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    try {
-      const parsed = JSON.parse(await file.text());
-      const rows = Array.isArray(parsed) ? parsed : parsed.products;
-      if (!Array.isArray(rows)) throw new Error('JSON must contain an array of products.');
-      const valid = rows.filter((row: any) => row && typeof row.name === 'string' && Number.isFinite(Number(row.price)));
-      if (!valid.length) throw new Error('No valid products found. Each product needs a name and numeric price.');
-      valid.forEach((row: any) => addProduct({
-        name: row.name.trim(), sku: String(row.sku || `SKU-${Date.now()}`), category: String(row.category || 'General'),
-        type: ['physical', 'service', 'digital'].includes(row.type) ? row.type : 'physical',
-        description: row.description ? String(row.description) : undefined, price: Number(row.price),
-        costPrice: Number(row.costPrice || 0), taxRate: Number(row.taxRate || 0), stock: Number(row.stock || 0),
-        lowStockThreshold: Number(row.lowStockThreshold || 5), isAvailable: row.isAvailable !== false,
-        imageUrl: row.imageUrl ? String(row.imageUrl) : undefined, unit: String(row.unit || 'pcs')
-      }));
-      addToast({ type: 'success', title: 'Products imported', message: `${valid.length} products were added.` });
-    } catch (error: any) {
-      addToast({ type: 'error', title: 'Import failed', message: error?.message || 'Could not read this JSON file.' });
-    }
-  };
-
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 text-left">
       {/* Top Header & Actions */}
@@ -246,10 +221,6 @@ export const ProductManager: React.FC = () => {
 
         <div className="flex flex-wrap gap-2 self-start sm:self-auto">
           <RefreshButton sectionLabel="Products & Inventory" className="py-2.5" />
-          {canManageCatalog && <label className="px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm rounded-xl flex items-center gap-2 cursor-pointer">
-            <Upload className="w-4 h-4" /><span>Import JSON</span>
-            <input type="file" accept="application/json,.json" className="hidden" onChange={handleImportJson} />
-          </label>}
           {canManageCatalog && <button onClick={handleOpenAddModal} className="px-4 py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-soft flex items-center gap-2">
             <Plus className="w-4 h-4 text-brand-200" /><span>Add New Product / Service</span>
           </button>}
@@ -503,30 +474,39 @@ export const ProductManager: React.FC = () => {
 
       {/* Add / Edit Product Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="product-dialog-title" tabIndex={-1} className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden text-left animate-in fade-in zoom-in-95">
-            <div className="bg-brand-900 text-white p-5 flex justify-between items-center">
-              <div>
-                <h3 id="product-dialog-title" className="text-base font-bold">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+          <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="product-dialog-title" tabIndex={-1} className="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] shadow-2xl border border-slate-200 overflow-hidden text-left animate-in fade-in zoom-in-95 flex flex-col">
+            <div className="bg-gradient-to-r from-brand-950 to-brand-800 text-white px-5 py-5 sm:px-7 flex justify-between items-center shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center">
+                  <Package className="w-5 h-5 text-brand-100" />
+                </div>
+                <div>
+                <h3 id="product-dialog-title" className="text-lg font-bold">
                   {editingProductId ? 'Edit Product / Service' : 'Add New Product or Service'}
                 </h3>
-                <p className="text-xs text-brand-200">
-                  Update inventory catalog for {activeBusiness.name}
+                <p className="text-xs text-brand-100/80 mt-0.5">
+                  {editingProductId ? 'Update your catalog details' : `Add an item to ${activeBusiness.name}'s catalog`}
                 </p>
+                </div>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="text-white/70 hover:text-white p-1 rounded-lg"
+                className="text-white/70 hover:text-white hover:bg-white/10 p-2 rounded-xl transition-colors"
                 aria-label="Close product form"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveProduct} className="p-6 space-y-4">
+            <form onSubmit={handleSaveProduct} className="p-5 sm:p-7 space-y-5 overflow-y-auto">
+              {!editingProductId && <div className="rounded-2xl border border-brand-100 bg-brand-50/70 px-4 py-3 flex items-start gap-3">
+                <Sparkles className="w-4 h-4 text-brand-700 mt-0.5 shrink-0" />
+                <p className="text-xs leading-relaxed text-slate-600">Enter the item details below. You can add a product, service, or digital item and update its details later.</p>
+              </div>}
               {/* Product Name */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   Product / Service Name <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -535,12 +515,14 @@ export const ProductManager: React.FC = () => {
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   placeholder="e.g. PureWay Vitamin C 1000mg"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500/30 font-semibold"
+                  className="w-full px-3.5 py-3 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 font-semibold transition"
                 />
               </div>
 
               {/* SKU & Category & Type */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+                <div><h4 className="text-xs font-bold text-slate-800">Catalog Details</h4><p className="text-[11px] text-slate-500 mt-0.5">Identify and organize this item.</p></div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">SKU / Code</label>
                   <input
@@ -575,6 +557,7 @@ export const ProductManager: React.FC = () => {
                     <option value="digital">Digital Product</option>
                   </select>
                 </div>
+                </div>
               </div>
 
               {/* Description */}
@@ -585,12 +568,14 @@ export const ProductManager: React.FC = () => {
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
                   placeholder="Key features, specifications, dosage..."
-                  className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-300"
+                  className="w-full px-3 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
                 />
               </div>
 
               {/* Price, Cost Price, Tax */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+                <div><h4 className="text-xs font-bold text-slate-800">Pricing & Tax</h4><p className="text-[11px] text-slate-500 mt-0.5">Set the selling price and optional cost and tax.</p></div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     Selling Price ({currencySymbol}) <span className="text-rose-500">*</span>
@@ -628,11 +613,12 @@ export const ProductManager: React.FC = () => {
                     className="w-full px-2.5 py-1.5 text-xs font-mono rounded-xl border border-slate-300"
                   />
                 </div>
+                </div>
               </div>
 
               {/* Stock controls (if physical) */}
               {formType === 'physical' && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-slate-50 border border-slate-200 rounded-2xl">
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 mb-1">Current Stock</label>
                     <input
@@ -682,17 +668,17 @@ export const ProductManager: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-4 flex justify-end gap-3 border-t border-slate-100">
+              <div className="pt-4 flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 border-t border-slate-100 sticky bottom-0 bg-white">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800"
+                  className="px-4 py-2.5 text-xs font-semibold text-slate-600 hover:text-slate-800 rounded-xl hover:bg-slate-100"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 bg-brand-900 hover:bg-brand-800 text-white text-xs font-bold rounded-xl shadow-soft"
+                  className="px-6 py-3 bg-brand-900 hover:bg-brand-800 text-white text-xs font-bold rounded-xl shadow-soft transition-colors"
                 >
                   {editingProductId ? 'Save Changes' : 'Create Product'}
                 </button>

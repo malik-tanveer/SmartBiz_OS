@@ -15,8 +15,7 @@ import {
   Trash2, 
   Receipt as ReceiptIcon, 
   X,
-  Eye,
-  Upload
+  Eye
 } from 'lucide-react';
 
 interface CustomerManagerProps {
@@ -157,28 +156,6 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
   useEscapeKey(Boolean(viewingCustomerId), () => setViewingCustomerId(null));
   const viewingCustomerReceipts = receipts.filter(r => r.customerId === viewingCustomerId);
 
-  const handleImportJson = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    try {
-      const parsed = JSON.parse(await file.text());
-      const rows = Array.isArray(parsed) ? parsed : parsed.customers;
-      if (!Array.isArray(rows)) throw new Error('JSON must contain an array of customers.');
-      const valid = rows.filter((row: any) => row && typeof row.name === 'string' && row.name.trim());
-      if (!valid.length) throw new Error('No valid customers found. Each customer needs a name.');
-      valid.forEach((row: any) => addCustomer({
-        name: row.name.trim(), phone: row.phone ? String(row.phone) : undefined,
-        email: row.email ? String(row.email) : undefined, address: row.address ? String(row.address) : undefined,
-        group: ['Regular', 'VIP', 'Wholesale', 'Corporate', 'Walk-in'].includes(row.group) ? row.group : 'Regular',
-        notes: row.notes ? String(row.notes) : undefined
-      }));
-      addToast({ type: 'success', title: 'Customers imported', message: `${valid.length} customers were added.` });
-    } catch (error: any) {
-      addToast({ type: 'error', title: 'Import failed', message: error?.message || 'Could not read this JSON file.' });
-    }
-  };
-
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 text-left">
       {/* Top Header */}
@@ -199,10 +176,6 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
 
         <div className="flex flex-wrap gap-2 self-start sm:self-auto">
           <RefreshButton sectionLabel="Customer Directory" className="py-2.5" />
-          <label className="px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm rounded-xl flex items-center gap-2 cursor-pointer">
-            <Upload className="w-4 h-4" /><span>Import JSON</span>
-            <input type="file" accept="application/json,.json" className="hidden" onChange={handleImportJson} />
-          </label>
           <button onClick={handleOpenAddModal} className="px-4 py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-soft flex items-center gap-2 self-start sm:self-auto">
             <Plus className="w-4 h-4 text-brand-200" /><span>Add New Customer</span>
           </button>
@@ -396,14 +369,14 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
       {/* Add / Edit Customer Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div ref={editDialogRef} role="dialog" aria-modal="true" aria-labelledby="customer-edit-title" tabIndex={-1} className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden text-left animate-in fade-in zoom-in-95">
-            <div className="bg-brand-900 text-white p-5 flex justify-between items-center">
+          <div ref={editDialogRef} role="dialog" aria-modal="true" aria-labelledby="customer-edit-title" tabIndex={-1} className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden text-left animate-in fade-in zoom-in-95">
+            <div className="bg-gradient-to-r from-brand-900 to-brand-800 text-white px-6 py-5 flex justify-between items-center">
               <div>
                 <h3 id="customer-edit-title" className="text-base font-bold">
                   {editingCustomerId ? 'Edit Customer' : 'Add New Customer'}
                 </h3>
-                <p className="text-xs text-brand-200">
-                  Customer directory for {activeBusiness.name}
+                <p className="text-xs text-brand-200 mt-1">
+                  {editingCustomerId ? 'Update this customer’s details.' : `Create a customer profile for ${activeBusiness.name}.`}
                 </p>
               </div>
               <button
@@ -415,10 +388,14 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
               </button>
             </div>
 
-            <form onSubmit={handleSaveCustomer} className="p-6 space-y-4">
+            <form onSubmit={handleSaveCustomer} className="p-6 sm:p-7 space-y-5">
+              <div className="rounded-2xl border border-brand-100 bg-brand-50/60 p-4">
+                <p className="text-xs font-semibold text-slate-700">Customer information</p>
+                <p className="mt-1 text-[11px] text-slate-500">Fields marked with <span className="text-rose-500">*</span> are required.</p>
+              </div>
               {/* Full Name */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   Full Name <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -427,14 +404,14 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   placeholder="e.g. Ahmed Khan"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500/30 font-semibold"
+                  className="w-full px-3.5 py-3 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 font-medium transition"
                 />
               </div>
 
               {/* Phone (Optional) & Email (Required) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
                     Phone Number <span className="text-slate-400 font-normal">(optional)</span>
                   </label>
                   <input
@@ -442,12 +419,12 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
                     value={formPhone}
                     onChange={(e) => setFormPhone(e.target.value)}
                     placeholder="+92 300 1234567"
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300"
+                    className="w-full px-3.5 py-3 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
                     Email Address <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -456,14 +433,14 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
                     value={formEmail}
                     onChange={(e) => setFormEmail(e.target.value)}
                     placeholder="ahmed@example.com"
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300"
+                    className="w-full px-3.5 py-3 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition"
                   />
                 </div>
               </div>
 
               {/* Address (Required) */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   Address / City <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -472,19 +449,19 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
                   value={formAddress}
                   onChange={(e) => setFormAddress(e.target.value)}
                   placeholder="House 12, Gulberg III, Lahore"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300"
+                  className="w-full px-3.5 py-3 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition"
                 />
               </div>
 
               {/* Customer Tier / Group */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   Client Tier / Group
                 </label>
                 <select
                   value={formGroup}
                   onChange={(e) => setFormGroup(e.target.value as any)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 font-medium"
+                  className="w-full px-3.5 py-3 text-sm rounded-xl border border-slate-300 bg-white font-medium focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition"
                 >
                   <option value="Regular">Regular Customer</option>
                   <option value="VIP">VIP Client (Preferred)</option>
@@ -496,7 +473,7 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
 
               {/* Notes */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   Notes & Preferences <span className="text-slate-400 font-normal">(optional)</span>
                 </label>
                 <textarea
@@ -504,21 +481,21 @@ export const CustomerManager: React.FC<CustomerManagerProps> = ({ onOpenReceipt 
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
                   placeholder="Payment preferences, delivery notes, special discounts..."
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300"
+                  className="w-full px-3.5 py-3 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition resize-y"
                 />
               </div>
 
-              <div className="pt-4 flex justify-end gap-3 border-t border-slate-100">
+              <div className="pt-4 flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800"
+                  className="px-5 py-3 sm:py-2.5 text-sm font-semibold text-slate-600 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 bg-brand-900 hover:bg-brand-800 text-white text-xs font-bold rounded-xl shadow-soft"
+                  className="px-6 py-3 sm:py-2.5 bg-brand-900 hover:bg-brand-800 text-white text-sm font-bold rounded-xl shadow-soft transition"
                 >
                   {editingCustomerId ? 'Update Customer' : 'Save Customer'}
                 </button>

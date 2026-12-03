@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useBusiness } from '../context/BusinessContext';
 
@@ -52,9 +52,10 @@ import confetti from 'canvas-confetti';
 
 interface ReceiptBuilderProps {
   onSavedAndOpen: (receiptId: string) => void;
+  editingReceiptId?: string;
 }
 
-export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }) => {
+export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen, editingReceiptId }) => {
   const navigate = useNavigate();
   const { 
     activeBusiness, 
@@ -62,6 +63,9 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
     customers, 
     addCustomer, 
     createReceipt,
+    updateReceipt,
+    adjustStock,
+    receipts,
     addToast,
     workspaceBasePath
   } = useBusiness();
@@ -113,6 +117,36 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
   // Product search filter for picker
   const [productSearch, setProductSearch] = useState('');
   const [productCategoryFilter, setProductCategoryFilter] = useState('All');
+
+  useEffect(() => {
+    if (!editingReceiptId) return;
+    const existing = receipts.find(receipt => receipt.id === editingReceiptId);
+    if (!existing) return;
+
+    const existingDate = new Date(existing.date);
+    setReceiptNumber(existing.receiptNumber);
+    setDate(formatLocalDateInput(existingDate));
+    setIssueTime(formatLocalTimeInput(existingDate));
+    setDueDate(existing.dueDate ? formatLocalDateInput(new Date(existing.dueDate)) : '');
+    setSelectedCustomerId(existing.customerId || '');
+    setCustomerName(existing.customerName || '');
+    setCustomerPhone(existing.customerPhone || '');
+    setCustomerEmail(existing.customerEmail || '');
+    setCustomerAddress(existing.customerAddress || '');
+    setItems(existing.items.map(item => ({ ...item })));
+    setOverallDiscountType(existing.overallDiscountType);
+    setOverallDiscountValue(existing.overallDiscountValue);
+    setTaxRate(existing.taxRate);
+    setAdditionalChargeName(existing.additionalChargeName || '');
+    setAdditionalChargeAmount(existing.additionalChargeAmount || 0);
+    setPaymentMethod(existing.paymentMethod);
+    setPaymentStatus(existing.paymentStatus);
+    setCustomAmountPaid(existing.amountPaid ? String(existing.amountPaid) : '');
+    setNotes(existing.notes || '');
+    setTerms(existing.terms || '');
+    setActiveTemplate(existing.templateSnapshot || branding.template || 'modern-minimalist');
+    setAccentColor(existing.accentColorSnapshot || branding.accentColor || '#4F7C82');
+  }, [editingReceiptId, receipts, branding.template, branding.accentColor]);
 
   // Handle selecting existing customer
   const handleSelectCustomer = (custId: string) => {
@@ -346,10 +380,26 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
       window.alert('Please add at least one product or service before generating the receipt.');
       return;
     }
+    const existingReceipt = editingReceiptId
+      ? receipts.find(receipt => receipt.id === editingReceiptId)
+      : undefined;
+    const oldQuantities = new Map<string, number>();
+    existingReceipt?.items.forEach(item => {
+      if (item.productId) oldQuantities.set(item.productId, (oldQuantities.get(item.productId) || 0) + item.quantity);
+    });
+    const newQuantities = new Map<string, number>();
+    items.forEach(item => {
+      if (item.productId) newQuantities.set(item.productId, (newQuantities.get(item.productId) || 0) + item.quantity);
+    });
+
     const unavailableItem = items.find(item => {
       if (!item.productId) return false;
       const product = products.find(candidate => candidate.id === item.productId);
-      return !product || !product.isAvailable || (product.type === 'physical' && item.quantity > product.stock);
+      if (!product || !product.isAvailable) return true;
+      if (product.type !== 'physical') return false;
+      const additionalQuantity =
+        (newQuantities.get(item.productId) || 0) - (oldQuantities.get(item.productId) || 0);
+      return additionalQuantity > product.stock;
     });
     if (unavailableItem) {
       window.alert(`Cannot complete this sale: ${unavailableItem.name} is no longer available in the requested quantity. Update the cart and try again.`);
@@ -359,7 +409,7 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
       setCustomerName('Walk-in Customer');
     }
 
-    const saved = createReceipt({
+    const receiptUpdates = {
       receiptNumber,
       date: toLocalDateTimeIso(date, issueTime),
       dueDate: dueDate ? new Date(dueDate).toISOString() : undefined,
@@ -387,13 +437,29 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
       terms: terms || undefined,
       templateSnapshot: activeTemplate,
       accentColorSnapshot: accentColor,
-    });
+    };
+
+    let savedId: string;
+    if (editingReceiptId) {
+      updateReceipt(editingReceiptId, receiptUpdates);
+      const affectedProductIds = new Set([
+        ...Array.from(oldQuantities.keys()),
+        ...Array.from(newQuantities.keys())
+      ]);
+      affectedProductIds.forEach(productId => {
+        const delta = (oldQuantities.get(productId) || 0) - (newQuantities.get(productId) || 0);
+        if (delta !== 0) adjustStock(productId, delta);
+      });
+      savedId = editingReceiptId;
+    } else {
+      savedId = createReceipt(receiptUpdates).id;
+    }
 
     try {
       confetti({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
     } catch (e) {}
 
-    onSavedAndOpen(saved.id);
+    onSavedAndOpen(savedId);
   };
 
   return (
@@ -403,7 +469,7 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Smart Receipt Creator
+              {editingReceiptId ? 'Edit Smart Receipt' : 'Smart Receipt Creator'}
             </h1>
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-100 text-brand-900 border border-brand-200">
               Live Preview Engine
@@ -426,7 +492,7 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
             className="px-6 py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-premium flex items-center gap-2 transition-all hover:scale-[1.02]"
           >
             <Save className="w-4 h-4 text-brand-200" />
-            <span>Generate & Save Receipt</span>
+            <span>{editingReceiptId ? 'Update Receipt' : 'Generate & Save Receipt'}</span>
           </button>
         </div>
       </div>
@@ -482,13 +548,21 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
                   title={color}
                 />
               ))}
+              <input
+                type="color"
+                value={accentColor}
+                onChange={(e) => setAccentColor(e.target.value)}
+                className="h-6 w-8 cursor-pointer rounded border border-slate-300 bg-white p-0.5"
+                aria-label="Choose a custom receipt accent color"
+                title="Custom accent color"
+              />
             </div>
           </div>
 
           {/* Receipt Info & Customer Section */}
           <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-soft space-y-5">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
-              2. Invoice Meta & Customer
+              2. Receipt Details & Customer
             </span>
 
             {/* Receipt Number & Date */}
@@ -992,7 +1066,9 @@ export const ReceiptBuilder: React.FC<ReceiptBuilderProps> = ({ onSavedAndOpen }
               className="px-6 py-3 bg-brand-900 hover:bg-brand-800 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-premium flex items-center gap-2 transition-all hover:scale-[1.02]"
             >
               <Save className="w-4 h-4 text-brand-200" />
-              <span>Save & View Receipt</span>
+              <span>{editingReceiptId ? 'Update & View Receipt' : 'Save & View Receipt'}</span>
+
+
             </button>
           </div>
         </div>

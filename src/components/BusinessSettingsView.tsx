@@ -299,9 +299,6 @@ export const BusinessSettingsView: React.FC<BusinessSettingsViewProps> = ({ onOp
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               Business Profile & Settings
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
-              Workspace #{activeBusiness.id}
-            </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
             Manage your legal entity information, tax registration, branding, and data backups

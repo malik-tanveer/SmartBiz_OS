@@ -60,13 +60,13 @@ export const PublicFooter: React.FC = () => {
                 <span>Contact support: <span className="font-mono">mtanveerdev.33@gmail.com</span></span>
               </a>
               <a
-                href="https://smartbiz-os-92c8b.web.app/"
+                href="https://tanveer-49ddc.web.app/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors"
               >
                 <Globe className="w-4 h-4 text-brand-400 shrink-0" />
-                <span>Visit SmartBiz OS</span>
+                <span>Visit Tanveer Portfolio</span>
               </a>
             </div>
           </div>

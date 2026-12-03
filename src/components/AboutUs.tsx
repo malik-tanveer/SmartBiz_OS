@@ -26,7 +26,7 @@ export const AboutUs: React.FC = () => {
     { name: 'Google Cloud Firestore & Offline Queue', desc: 'Real-time multi-device sync with automatic local write queuing and retry when reconnected.' },
     { name: 'Role-Based Access & Firestore Rules', desc: 'Owner, Manager, and Employee permissions enforced across UI and Firestore Security Rules.' },
     { name: 'Email-Verified Team Invitations', desc: 'Secure /join invite workflow where staff verify their email and set their own private password.' },
-    { name: 'jsPDF & 80mm Thermal Engine', desc: 'Client-side vector PDF rendering and native browser printing for retail POS hardware.' },
+    { name: 'PDF & 80mm Thermal Engine', desc: 'Client-side PDF export and native browser printing for retail POS hardware.' },
     { name: 'Live Owner Activity Audit Feed', desc: 'Real-time workspace activity stream logging receipts, stock changes, customer edits, and invites.' },
   ];
 

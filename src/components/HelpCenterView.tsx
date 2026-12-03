@@ -42,7 +42,7 @@ export const HelpCenterView: React.FC = () => {
     {
       category: 'receipts',
       q: 'Can I download PDF receipts or share them via WhatsApp?',
-      a: 'Yes! Every receipt can be exported to crisp vector PDF using the "Download PDF" button, or shared directly to customer WhatsApp with a pre-filled invoice message and itemized breakdown using the "Share" button.'
+      a: 'Yes! Every receipt can be downloaded as a PDF using the "PDF" or "Download PDF" button, or shared directly to customer WhatsApp with a pre-filled receipt message and itemized breakdown using the "Share" button.'
     },
     {
       category: 'inventory',
